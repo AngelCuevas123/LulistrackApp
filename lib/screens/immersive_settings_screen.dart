@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/haptic_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ImmersiveSettingsScreen extends StatefulWidget {
@@ -133,6 +134,22 @@ class _ImmersiveSettingsScreenState extends State<ImmersiveSettingsScreen> {
                   subtitle: 'Patrones distintos para pedidos nuevos, entregas, incidencias y errores de sincronización.',
                   value: _hapticsEnabled,
                   onChanged: _setHaptics,
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: _hapticsEnabled
+                      ? () async {
+                          await HapticService.test();
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Se envió el patrón de prueba. Si no vibró, revisa la vibración del sistema.'),
+                            ),
+                          );
+                        }
+                      : null,
+                  icon: const Icon(Icons.vibration_rounded),
+                  label: const Text('Probar vibración'),
                 ),
                 const SizedBox(height: 22),
                 const Text(
