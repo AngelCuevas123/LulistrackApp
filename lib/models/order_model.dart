@@ -8,6 +8,9 @@ class OrderModel {
   final String status;
   final double? latitude;
   final double? longitude;
+  final double? subtotalAmount;
+  final double? commissionAmount;
+  final double? amountToCollect;
 
   OrderModel({
     required this.id,
@@ -19,6 +22,9 @@ class OrderModel {
     required this.status,
     this.latitude,
     this.longitude,
+    this.subtotalAmount,
+    this.commissionAmount,
+    this.amountToCollect,
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
@@ -38,6 +44,9 @@ class OrderModel {
       status: json['status']?.toString() ?? 'en_transito',
       latitude: parseCoordinate(json['latitude']),
       longitude: parseCoordinate(json['longitude']),
+      subtotalAmount: parseCoordinate(json['subtotal_amount']),
+      commissionAmount: parseCoordinate(json['commission_amount']),
+      amountToCollect: parseCoordinate(json['amount_to_collect']),
     );
   }
 
@@ -52,6 +61,9 @@ class OrderModel {
       'status': status,
       'latitude': latitude,
       'longitude': longitude,
+      'subtotal_amount': subtotalAmount,
+      'commission_amount': commissionAmount,
+      'amount_to_collect': amountToCollect,
     };
   }
 }
