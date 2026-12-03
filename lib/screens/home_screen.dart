@@ -722,6 +722,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
+            if (order.amountToCollect != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0F9FF),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Total a cobrar al cliente', style: TextStyle(fontSize: 12, color: textGray, fontWeight: FontWeight.w600)),
+                    Text(order.amountToCollect!.toStringAsFixed(2) + ' MXN', style: const TextStyle(fontSize: 16, color: primaryNavy, fontWeight: FontWeight.w800)),
+                  ],
+                ),
+              ),
+            ],
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Divider(height: 1, color: Color(0xFFF1F5F9)),
