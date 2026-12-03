@@ -28,6 +28,9 @@ class OrderDetailScreen extends StatelessWidget {
     final String address = orderData['address']?.toString() ?? 'Sin dirección';
     final String colony = orderData['colony']?.toString() ?? '';
     final String status = orderData['status']?.toString() ?? 'en_transito';
+    final num? amountToCollect = orderData['amount_to_collect'] is num
+        ? orderData['amount_to_collect'] as num
+        : num.tryParse(orderData['amount_to_collect']?.toString() ?? '');
 
     return Scaffold(
       backgroundColor: bgLight,
@@ -85,6 +88,26 @@ class OrderDetailScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
+                    if (amountToCollect != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F9FF),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFBAE6FD)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('TOTAL A COBRAR AL CLIENTE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textGray, letterSpacing: 0.5)),
+                            const SizedBox(height: 5),
+                            Text('\${amountToCollect.toStringAsFixed(2)} MXN', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: primaryNavy)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
