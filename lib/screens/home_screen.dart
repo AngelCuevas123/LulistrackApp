@@ -152,6 +152,9 @@ class _HomeScreenState extends State<HomeScreen> {
       'status': order.status,
       'latitude': order.latitude,
       'longitude': order.longitude,
+      'subtotal_amount': order.subtotalAmount,
+      'commission_amount': order.commissionAmount,
+      'amount_to_collect': order.amountToCollect,
     };
 
     await Navigator.push(
