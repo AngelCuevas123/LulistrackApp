@@ -108,6 +108,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _claimOrder(OrderModel order) async {
+    if (order.isDigitalPaymentPending) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Este pedido todavía no tiene un pago digital aprobado.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     final confirmed = await LulistrackDialog.confirm(
       context,
       title: '¿Tomar este pedido?',
