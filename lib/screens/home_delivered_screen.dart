@@ -443,6 +443,47 @@ class _HomeDeliveredScreenState extends State<HomeDeliveredScreen> {
               ),
             ],
           ),
+          if (order.isDigitalPayment || order.amountToCollect != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: order.isDigitalPayment
+                    ? const Color(0xFFECFDF5)
+                    : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    order.isDigitalPayment
+                        ? Icons.verified_rounded
+                        : Icons.payments_outlined,
+                    color: order.isDigitalPayment
+                        ? const Color(0xFF15803D)
+                        : const Color(0xFFB45309),
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      order.isDigitalPayment
+                          ? 'Pago digital confirmado. No cobres efectivo.'
+                          : 'Cobrar al entregar: ${(order.amountToCollect ?? 0).toStringAsFixed(2)} MXN',
+                      style: TextStyle(
+                        color: order.isDigitalPayment
+                            ? const Color(0xFF166534)
+                            : const Color(0xFF92400E),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (order.estimatedTime.isNotEmpty) ...[
             const SizedBox(height: 12),
             Row(
