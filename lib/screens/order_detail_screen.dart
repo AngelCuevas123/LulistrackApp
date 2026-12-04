@@ -31,6 +31,15 @@ class OrderDetailScreen extends StatelessWidget {
     final num? amountToCollect = orderData['amount_to_collect'] is num
         ? orderData['amount_to_collect'] as num
         : num.tryParse(orderData['amount_to_collect']?.toString() ?? '');
+    final paymentMethod = orderData['payment_method']?.toString().toLowerCase();
+    final paymentStatus = orderData['payment_status']?.toString().toLowerCase();
+    final isDigitalPayment = paymentMethod == 'digital';
+    final isPaymentApproved =
+        paymentStatus == 'approved' || paymentStatus == 'paid';
+    final isDigitalPaymentPending =
+        isDigitalPayment && !isPaymentApproved;
+    final requiresCashCollection =
+        !isDigitalPayment && amountToCollect != null;
 
     return Scaffold(
       backgroundColor: bgLight,
@@ -88,21 +97,81 @@ class OrderDetailScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    if (amountToCollect != null) ...[
+                    if (isDigitalPayment || requiresCashCollection) ...[
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0F9FF),
+                          color: isDigitalPayment
+                              ? const Color(0xFFECFDF5)
+                              : const Color(0xFFFFFBEB),
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: const Color(0xFFBAE6FD)),
+                          border: Border.all(
+                            color: isDigitalPayment
+                                ? const Color(0xFFBBF7D0)
+                                : const Color(0xFFFDE68A),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('TOTAL A COBRAR AL CLIENTE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textGray, letterSpacing: 0.5)),
-                            const SizedBox(height: 5),
-                            Text('\${amountToCollect.toStringAsFixed(2)} MXN', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: primaryNavy)),
+                            Row(
+                              children: [
+                                Icon(
+                                  isDigitalPayment
+                                      ? Icons.verified_rounded
+                                      : Icons.payments_outlined,
+                                  color: isDigitalPayment
+                                      ? const Color(0xFF15803D)
+                                      : const Color(0xFFB45309),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  isDigitalPayment
+                                      ? (isPaymentApproved
+                                          ? 'PAGO DIGITAL APROBADO'
+                                          : 'PAGO DIGITAL PENDIENTE')
+                                      : 'COBRO EN EFECTIVO',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDigitalPayment
+                                        ? const Color(0xFF166534)
+                                        : const Color(0xFF92400E),
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            if (isDigitalPayment)
+                              Text(
+                                isPaymentApproved
+                                    ? 'El cliente ya pagó en línea. No solicites efectivo.'
+                                    : 'No inicies la entrega hasta que el pago sea aprobado.',
+                                style: TextStyle(
+                                  color: isPaymentApproved
+                                      ? const Color(0xFF166534)
+                                      : const Color(0xFF92400E),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              )
+                            else ...[
+                              const Text(
+                                'Total a cobrar al cliente al entregar',
+                                style: TextStyle(fontSize: 12, color: textGray),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${amountToCollect!.toStringAsFixed(2)} MXN',
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
+                                  color: primaryNavy,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -237,7 +306,7 @@ class OrderDetailScreen extends StatelessWidget {
                 width: double.infinity,
                 height: FittsTouchTarget.primary,
                 child: ElevatedButton.icon(
-                  onPressed: orderId.isEmpty
+                  onPressed: orderId.isEmpty || isDigitalPaymentPending
                       ? null
                       : () {
                           Navigator.push(
@@ -255,8 +324,10 @@ class OrderDetailScreen extends StatelessWidget {
                           );
                         },
                   icon: const Icon(Icons.assignment_outlined, color: Colors.white, size: 20),
-                  label: const Text(
-                    'Iniciar Comprobante de entrega',
+                  label: Text(
+                    isDigitalPaymentPending
+                        ? 'Esperando confirmación del pago'
+                        : 'Iniciar Comprobante de entrega',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
