@@ -124,7 +124,7 @@ class _DeliveryReviewScreenState extends State<DeliveryReviewScreen> {
         orderId: widget.orderId,
         photoPath: photoPath,
         signaturePath: signaturePath,
-        timestamp: DateTime.now(),
+        timestamp: DateTime.now().toUtc(),
       );
 
       if (!enqueued) {
