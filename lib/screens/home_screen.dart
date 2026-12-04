@@ -155,6 +155,8 @@ class _HomeScreenState extends State<HomeScreen> {
       'subtotal_amount': order.subtotalAmount,
       'commission_amount': order.commissionAmount,
       'amount_to_collect': order.amountToCollect,
+      'payment_method': order.paymentMethod,
+      'payment_status': order.paymentStatus,
     };
 
     await Navigator.push(
@@ -725,20 +727,76 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            if (order.amountToCollect != null) ...[
+            if (order.isDigitalPayment || order.requiresCashCollection) ...[
               const SizedBox(height: 10),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F9FF),
+                  color: order.isDigitalPayment
+                      ? const Color(0xFFECFDF5)
+                      : const Color(0xFFFFFBEB),
                   borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: order.isDigitalPayment
+                        ? const Color(0xFFBBF7D0)
+                        : const Color(0xFFFDE68A),
+                  ),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total a cobrar al cliente', style: TextStyle(fontSize: 12, color: textGray, fontWeight: FontWeight.w600)),
-                    Text(order.amountToCollect!.toStringAsFixed(2) + ' MXN', style: const TextStyle(fontSize: 16, color: primaryNavy, fontWeight: FontWeight.w800)),
+                    Icon(
+                      order.isDigitalPayment
+                          ? Icons.verified_rounded
+                          : Icons.payments_outlined,
+                      color: order.isDigitalPayment
+                          ? const Color(0xFF15803D)
+                          : const Color(0xFFB45309),
+                      size: 19,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            order.isDigitalPayment
+                                ? order.paymentStatusLabel
+                                : 'Cobrar al entregar',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: order.isDigitalPayment
+                                  ? const Color(0xFF166534)
+                                  : const Color(0xFF92400E),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (order.isDigitalPayment)
+                            const Text(
+                              'No solicites efectivo al cliente',
+                              style: TextStyle(fontSize: 10, color: Color(0xFF166534)),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (order.requiresCashCollection)
+                      Text(
+                        '${order.amountToCollect!.toStringAsFixed(2)} MXN',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: primaryNavy,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      )
+                    else
+                      const Text(
+                        'PAGADO',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF166534),
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
                   ],
                 ),
               ),
