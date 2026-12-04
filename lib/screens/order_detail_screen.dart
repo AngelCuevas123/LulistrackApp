@@ -198,9 +198,10 @@ class OrderDetailScreen extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                   const Text(
                                     'CLIENTE',
                                     style: TextStyle(
@@ -213,6 +214,9 @@ class OrderDetailScreen extends StatelessWidget {
                                   const SizedBox(height: 4),
                                   Text(
                                     clientName,
+                                    maxLines: 2,
+                                    softWrap: true,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.bold,
@@ -222,14 +226,18 @@ class OrderDetailScreen extends StatelessWidget {
                                   const SizedBox(height: 2),
                                   Text(
                                     trackingNumber,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 14,
                                       color: textGray,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                ],
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 12),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                                 decoration: BoxDecoration(
@@ -268,28 +276,38 @@ class OrderDetailScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.location_on_outlined, color: primaryNavy, size: 22),
+                              const Icon(
+                                Icons.location_on_outlined,
+                                color: primaryNavy,
+                                size: 22,
+                              ),
                               const SizedBox(width: 10),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    address,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      color: primaryNavy,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      address,
+                                      softWrap: true,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: primaryNavy,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    'Colonia $colony',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: textGray,
-                                    ),
-                                  ),
-                                ],
+                                    if (colony.trim().isNotEmpty)
+                                      Text(
+                                        'Colonia $colony',
+                                        softWrap: true,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: textGray,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
