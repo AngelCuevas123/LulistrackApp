@@ -65,6 +65,16 @@ class _NavigationScreenState extends State<NavigationScreen> {
   }
 
   Future<void> _startNavigation() async {
+    if (widget.order.isDigitalPaymentPending) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = 'Este pedido tiene un pago digital pendiente. Espera a que Mercado Pago confirme el pago antes de iniciar la entrega.';
+        });
+      }
+      return;
+    }
+
     if (_destination == null) {
       setState(() {
         _loading = false;
@@ -663,6 +673,56 @@ class _NavigationScreenState extends State<NavigationScreen> {
                                 ],
                               ),
                             ),
+                            if (widget.order.isDigitalPayment ||
+                                widget.order.amountToCollect != null) ...[
+                              const SizedBox(height: 11),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                  vertical: 11,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: widget.order.isDigitalPayment
+                                      ? const Color(0xFFECFDF5)
+                                      : const Color(0xFFFFFBEB),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: widget.order.isDigitalPayment
+                                        ? const Color(0xFFBBF7D0)
+                                        : const Color(0xFFFDE68A),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      widget.order.isDigitalPayment
+                                          ? Icons.verified_rounded
+                                          : Icons.payments_outlined,
+                                      color: widget.order.isDigitalPayment
+                                          ? const Color(0xFF15803D)
+                                          : const Color(0xFFB45309),
+                                      size: 19,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        widget.order.isDigitalPayment
+                                            ? 'Pago digital confirmado. No cobres efectivo.'
+                                            : 'Cobrar al entregar: ${(widget.order.amountToCollect ?? 0).toStringAsFixed(2)} MXN',
+                                        style: TextStyle(
+                                          color: widget.order.isDigitalPayment
+                                              ? const Color(0xFF166534)
+                                              : const Color(0xFF92400E),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 11),
                             Row(
                               children: [
