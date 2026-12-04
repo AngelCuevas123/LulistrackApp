@@ -9,7 +9,7 @@ class OfflineDatabase {
 
   static final OfflineDatabase instance = OfflineDatabase._();
   static const _databaseName = 'lulistrack_offline.db';
-  static const _databaseVersion = 4;
+  static const _databaseVersion = 5;
 
   Database? _database;
 
@@ -36,6 +36,8 @@ class OfflineDatabase {
             subtotal_amount REAL,
             commission_amount REAL,
             amount_to_collect REAL,
+            payment_method TEXT,
+            payment_status TEXT,
             cache_group TEXT NOT NULL,
             cached_at TEXT NOT NULL
           )
@@ -136,6 +138,14 @@ class OfflineDatabase {
           );
           await db.execute(
             'ALTER TABLE cached_orders ADD COLUMN amount_to_collect REAL',
+          );
+        }
+        if (oldVersion < 5) {
+          await db.execute(
+            'ALTER TABLE cached_orders ADD COLUMN payment_method TEXT',
+          );
+          await db.execute(
+            'ALTER TABLE cached_orders ADD COLUMN payment_status TEXT',
           );
         }
       },
