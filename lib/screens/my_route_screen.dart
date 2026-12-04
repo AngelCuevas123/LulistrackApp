@@ -310,6 +310,51 @@ class _MyRouteScreenState extends State<MyRouteScreen> {
                                             ),
                                           ],
                                         ),
+                                        if (nextOrder.isDigitalPayment ||
+                                            nextOrder.amountToCollect != null) ...[
+                                          const SizedBox(height: 14),
+                                          Container(
+                                            width: double.infinity,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 10,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: nextOrder.isDigitalPayment
+                                                  ? const Color(0xFFECFDF5)
+                                                  : const Color(0xFFFFFBEB),
+                                              borderRadius: BorderRadius.circular(14),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  nextOrder.isDigitalPayment
+                                                      ? Icons.verified_rounded
+                                                      : Icons.payments_outlined,
+                                                  color: nextOrder.isDigitalPayment
+                                                      ? const Color(0xFF15803D)
+                                                      : const Color(0xFFB45309),
+                                                  size: 18,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    nextOrder.isDigitalPayment
+                                                        ? 'Pago digital confirmado. No cobres efectivo.'
+                                                        : 'Cobrar al entregar: ${(nextOrder.amountToCollect ?? 0).toStringAsFixed(2)} MXN',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: nextOrder.isDigitalPayment
+                                                          ? const Color(0xFF166534)
+                                                          : const Color(0xFF92400E),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -383,7 +428,8 @@ class _MyRouteScreenState extends State<MyRouteScreen> {
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: nextOrder == null
+                            onPressed: nextOrder == null ||
+                                    nextOrder.isDigitalPaymentPending
                                 ? null
                                 : () {
                                     Navigator.push(
@@ -401,8 +447,10 @@ class _MyRouteScreenState extends State<MyRouteScreen> {
                                 borderRadius: BorderRadius.circular(18),
                               ),
                             ),
-                            child: const Text(
-                              'Abrir navegación',
+                            child: Text(
+                              nextOrder?.isDigitalPaymentPending == true
+                                  ? 'Esperando confirmación del pago'
+                                  : 'Abrir navegación',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
