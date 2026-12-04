@@ -129,28 +129,45 @@ class OfflineDatabase {
             WHERE status != 'duplicate'
           """);
         }
+        // Make cached_orders migrations idempotent. Some installs may have
+        // received a column before SQLite persisted the matching DB version.
         if (oldVersion < 4) {
-          await db.execute(
-            'ALTER TABLE cached_orders ADD COLUMN subtotal_amount REAL',
+          await _ensureColumn(db, 'cached_orders', 'subtotal_amount', 'REAL');
+          await _ensureColumn(
+            db,
+            'cached_orders',
+            'commission_amount',
+            'REAL',
           );
-          await db.execute(
-            'ALTER TABLE cached_orders ADD COLUMN commission_amount REAL',
-          );
-          await db.execute(
-            'ALTER TABLE cached_orders ADD COLUMN amount_to_collect REAL',
+          await _ensureColumn(
+            db,
+            'cached_orders',
+            'amount_to_collect',
+            'REAL',
           );
         }
         if (oldVersion < 5) {
-          await db.execute(
-            'ALTER TABLE cached_orders ADD COLUMN payment_method TEXT',
-          );
-          await db.execute(
-            'ALTER TABLE cached_orders ADD COLUMN payment_status TEXT',
-          );
+          await _ensureColumn(db, 'cached_orders', 'payment_method', 'TEXT');
+          await _ensureColumn(db, 'cached_orders', 'payment_status', 'TEXT');
         }
       },
     );
     return _database!;
+  }
+
+  /// Adds a SQLite column only when it is missing.
+  /// This keeps upgrades safe if an earlier migration partially completed.
+  Future<void> _ensureColumn(
+    DatabaseExecutor db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    final exists = columns.any((item) => item['name'] == column);
+    if (!exists) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
+    }
   }
 
   Future<void> cacheOrders(
