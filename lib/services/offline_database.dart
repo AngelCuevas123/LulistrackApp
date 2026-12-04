@@ -270,7 +270,7 @@ class OfflineDatabase {
         'order_id': orderId,
         'photo_path': photoPath,
         'signature_path': signaturePath,
-        'timestamp': timestamp.toIso8601String(),
+        'timestamp': timestamp.toUtc().toIso8601String(),
         'status': 'pending',
         'sync_started_at': null,
         'attempts': 0,
