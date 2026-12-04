@@ -11,6 +11,8 @@ class OrderModel {
   final double? subtotalAmount;
   final double? commissionAmount;
   final double? amountToCollect;
+  final String? paymentMethod;
+  final String? paymentStatus;
 
   OrderModel({
     required this.id,
@@ -25,13 +27,20 @@ class OrderModel {
     this.subtotalAmount,
     this.commissionAmount,
     this.amountToCollect,
+    this.paymentMethod,
+    this.paymentStatus,
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
-    double? parseCoordinate(dynamic value) {
+    double? parseNumber(dynamic value) {
       if (value is num) return value.toDouble();
       if (value is String) return double.tryParse(value);
       return null;
+    }
+
+    String? parseText(dynamic value) {
+      final text = value?.toString().trim();
+      return text == null || text.isEmpty ? null : text.toLowerCase();
     }
 
     return OrderModel(
@@ -42,12 +51,36 @@ class OrderModel {
       colony: json['colony']?.toString() ?? '',
       estimatedTime: json['estimated_time']?.toString() ?? '',
       status: json['status']?.toString() ?? 'en_transito',
-      latitude: parseCoordinate(json['latitude']),
-      longitude: parseCoordinate(json['longitude']),
-      subtotalAmount: parseCoordinate(json['subtotal_amount']),
-      commissionAmount: parseCoordinate(json['commission_amount']),
-      amountToCollect: parseCoordinate(json['amount_to_collect']),
+      latitude: parseNumber(json['latitude']),
+      longitude: parseNumber(json['longitude']),
+      subtotalAmount: parseNumber(json['subtotal_amount']),
+      commissionAmount: parseNumber(json['commission_amount']),
+      amountToCollect: parseNumber(json['amount_to_collect']),
+      paymentMethod: parseText(json['payment_method']),
+      paymentStatus: parseText(json['payment_status']),
     );
+  }
+
+  bool get isDigitalPayment => paymentMethod == 'digital';
+  bool get isCashPayment =>
+      paymentMethod == 'cash' ||
+      paymentMethod == 'efectivo' ||
+      paymentMethod == null;
+  bool get isPaymentApproved =>
+      paymentStatus == 'approved' || paymentStatus == 'paid';
+  bool get isDigitalPaymentPending =>
+      isDigitalPayment && !isPaymentApproved;
+  bool get requiresCashCollection =>
+      !isDigitalPayment && amountToCollect != null;
+
+  String get paymentMethodLabel =>
+      isDigitalPayment ? 'Pago digital' : 'Efectivo';
+
+  String get paymentStatusLabel {
+    if (isDigitalPayment) {
+      return isPaymentApproved ? 'Pagado en línea' : 'Pago pendiente';
+    }
+    return 'Cobrar al entregar';
   }
 
   Map<String, dynamic> toJson() {
@@ -64,6 +97,8 @@ class OrderModel {
       'subtotal_amount': subtotalAmount,
       'commission_amount': commissionAmount,
       'amount_to_collect': amountToCollect,
+      'payment_method': paymentMethod,
+      'payment_status': paymentStatus,
     };
   }
 }
