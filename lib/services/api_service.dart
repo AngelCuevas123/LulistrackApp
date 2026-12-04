@@ -307,7 +307,7 @@ class ApiService {
       body: json.encode({
         'photo_base64': photoBase64,
         'signature_base64': signatureBase64,
-        'timestamp': (deliveredAt ?? DateTime.now()).toIso8601String(),
+        'timestamp': (deliveredAt ?? DateTime.now()).toUtc().toIso8601String(),
       }),
     ).timeout(const Duration(seconds: 90));
     print('Respuesta de FastAPI: ${response.statusCode}');
