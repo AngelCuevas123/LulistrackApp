@@ -774,7 +774,9 @@ class _NavigationScreenState extends State<NavigationScreen> {
                                   ],
                                 ),
                                 child: ElevatedButton.icon(
-                                  onPressed: _openingProof ? null : _confirmArrival,
+                                  onPressed: _openingProof || widget.order.isDigitalPaymentPending
+                                      ? null
+                                      : _confirmArrival,
                                   icon: _openingProof
                                       ? const SizedBox(
                                           width: 18,
