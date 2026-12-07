@@ -2,12 +2,9 @@ import 'package:flutter/material.dart';
 import '../models/order_model.dart';
 import '../services/api_service.dart';
 import '../services/haptic_service.dart';
-import '../services/voice_assistant_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'order_detail_screen.dart';
 import 'voice_assistant_screen.dart';
 import 'navigation_screen.dart';
-import 'bug_report_screen.dart';
 import '../widgets/lulistrack_loading.dart';
 import '../widgets/lulistrack_dialog.dart';
 import '../widgets/fitts_touch_target.dart';
@@ -33,7 +30,6 @@ class _HomeScreenState extends State<HomeScreen> {
   String _searchQuery = '';
   int? _lastActiveOrderCount;
   int? _lastAvailableOrderCount;
-  bool _voiceSessionActive = false;
 
   @override
   void initState() {
@@ -175,115 +171,6 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(builder: (context) => OrderDetailScreen(orderData: orderMap)),
     );
     if (mounted) await _refreshOrders();
-  }
-
-  Future<void> _activateVoiceAssistant() async {
-    final prefs = await SharedPreferences.getInstance();
-    final enabled = prefs.getBool('immersive_voice_assistant_enabled') ?? false;
-    if (!enabled) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Activa el asistente en Perfil > Experiencia inmersiva.')),
-      );
-      return;
-    }
-    final started = await VoiceAssistantService.instance.startListening(
-      onSessionChanged: (active) {
-        if (!mounted) return;
-        setState(() => _voiceSessionActive = active);
-      },
-      onCommand: _handleVoiceCommand,
-    );
-    if (!mounted) return;
-    setState(() => _voiceSessionActive = started);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(started
-            ? 'Te escucho. Di “cuántos pedidos tengo”, “siguiente pedido” o “repetir información”.'
-            : 'No se pudo iniciar el micrófono. Revisa el permiso de audio.'),
-        duration: const Duration(seconds: 4),
-      ),
-    );
-  }
-
-  Future<void> _stopVoiceAssistant() async {
-    await VoiceAssistantService.instance.stopListening();
-    if (!mounted) return;
-    setState(() => _voiceSessionActive = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Asistente de voz detenido.')),
-    );
-  }
-
-  Future<void> _handleVoiceCommand(String command) async {
-    final normalized = command.toLowerCase();
-    try {
-      if (normalized.contains('cuántos') ||
-          normalized.contains('cuantos') ||
-          normalized.contains('mis pedidos') ||
-          normalized.contains('pedidos tengo')) {
-        final results = await _loadOrders();
-        await VoiceAssistantService.instance.speak(
-          'Tienes ' + results[0].length.toString() +
-          ' pedidos activos y ' + results[1].length.toString() +
-          ' pedidos disponibles.',
-        );
-        return;
-      }
-      if (normalized.contains('siguiente') ||
-          normalized.contains('abrir pedido') ||
-          normalized.contains('ver pedido')) {
-        final orders = await ApiService.getActiveOrders();
-        if (orders.isEmpty) {
-          await VoiceAssistantService.instance.speak('No tienes pedidos activos por ahora.');
-          return;
-        }
-        final order = orders.first;
-        await VoiceAssistantService.instance.speak(
-          'Abriendo el pedido ' + order.trackingNumber + ', de ' + order.clientName + '.',
-        );
-        if (!mounted) return;
-        await _openOrderDetail(order);
-        return;
-      }
-      if (normalized.contains('incidencia') ||
-          normalized.contains('reportar un error') ||
-          normalized.contains('problema técnico') ||
-          normalized.contains('problema tecnico')) {
-        await VoiceAssistantService.instance.speak(
-          'Abriendo el formulario de reporte técnico. Describe el problema y envíalo desde la pantalla.',
-        );
-        if (!mounted) return;
-        await Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const BugReportScreen()),
-        );
-        return;
-      }
-      if (normalized.contains('repetir') ||
-          normalized.contains('información') ||
-          normalized.contains('informacion')) {
-        final orders = await ApiService.getActiveOrders();
-        if (orders.isEmpty) {
-          await VoiceAssistantService.instance.speak('No hay información de pedidos activos para repetir.');
-        } else {
-          final order = orders.first;
-          await VoiceAssistantService.instance.speak(
-            'Tu primer pedido activo es ' + order.trackingNumber +
-            ', cliente ' + order.clientName + '. Dirección: ' +
-            order.address + ', colonia ' + order.colony + '.',
-          );
-        }
-        return;
-      }
-      await VoiceAssistantService.instance.speak(
-        'No reconocí ese comando. Puedes consultar tus pedidos, abrir el siguiente, repetir la información o decir reportar incidencia.',
-      );
-    } catch (_) {
-      await VoiceAssistantService.instance.speak(
-        'No pude consultar tus pedidos. Intenta de nuevo cuando tengas conexión.',
-      );
-    }
   }
 
   @override
