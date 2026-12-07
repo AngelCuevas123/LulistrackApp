@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -292,7 +293,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: background,
+        backgroundColor: background.withOpacity(0.82),
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text('Asistente Lulistrack', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
@@ -317,53 +318,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                 child: Column(
                   children: [
                     const SizedBox(height: 8),
-                    AnimatedBuilder(
-                      animation: _pulseController,
-                      builder: (context, child) {
-                        final scale = active ? 1 + (_pulseController.value * 0.10) : 1.0;
-                        return Transform.scale(
-                          scale: scale,
-                          child: Container(
-                            width: 190,
-                            height: 190,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  sky.withOpacity(active ? 0.28 : 0.15),
-                                  navy.withOpacity(0.20),
-                                  background,
-                                ],
-                              ),
-                              border: Border.all(color: sky.withOpacity(active ? 0.65 : 0.25), width: 1.5),
-                              boxShadow: [
-                                BoxShadow(color: (active ? sky : pink).withOpacity(0.18), blurRadius: 42, spreadRadius: 8),
-                              ],
-                            ),
-                            child: Center(
-                              child: Container(
-                                width: 112,
-                                height: 112,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [Color(0xFF4C76D8), Color(0xFF213A81), Color(0xFF172653)],
-                                  ),
-                                  boxShadow: [BoxShadow(color: sky.withOpacity(0.22), blurRadius: 25)],
-                                ),
-                                child: Icon(
-                                  _working ? Icons.auto_awesome_rounded : Icons.graphic_eq_rounded,
-                                  color: Colors.white,
-                                  size: 48,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                    _buildAssistantOrb(active),
                     const SizedBox(height: 24),
                     Text(_status, style: const TextStyle(color: sky, fontSize: 15, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
@@ -412,8 +367,8 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
             Container(
               padding: const EdgeInsets.fromLTRB(24, 14, 24, 22),
               decoration: BoxDecoration(
-                color: const Color(0xFF101F3C),
-                border: Border(top: BorderSide(color: Colors.white.withOpacity(0.08))),
+                color: const Color(0xFF101F3C).withOpacity(0.76),
+                border: Border(top: BorderSide(color: Colors.white.withOpacity(0.10))),
               ),
               child: Row(
                 children: [
@@ -444,6 +399,171 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   }
 
 
+  Widget _buildAssistantOrb(bool active) {
+    return AnimatedBuilder(
+      animation: _pulseController,
+      builder: (context, child) {
+        final pulse = _pulseController.value;
+        final scale = active ? 1 + (pulse * 0.035) : 1 + (pulse * 0.012);
+        final glow = _listening
+            ? const Color(0xFF8CE7FF)
+            : _working
+                ? const Color(0xFFE6A7FF)
+                : sky;
+        return Transform.scale(
+          scale: scale,
+          child: SizedBox(
+            width: 238,
+            height: 238,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 224,
+                  height: 224,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        glow.withOpacity(0.19 + pulse * 0.08),
+                        navy.withOpacity(0.12),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.12, 0.62, 1],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: glow.withOpacity(active ? 0.24 : 0.12),
+                        blurRadius: 52 + pulse * 12,
+                        spreadRadius: 4,
+                      ),
+                    ],
+                  ),
+                ),
+                Transform.rotate(
+                  angle: (pulse - 0.5) * 0.22,
+                  child: Container(
+                    width: 184,
+                    height: 184,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.16 + pulse * 0.08),
+                        width: 1.2,
+                      ),
+                      gradient: SweepGradient(
+                        colors: [
+                          Colors.transparent,
+                          sky.withOpacity(0.62),
+                          pink.withOpacity(0.56),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 154,
+                        height: 154,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withOpacity(0.045),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.22),
+                            width: 1.1,
+                          ),
+                        ),
+                        child: ClipOval(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                const DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xCC8FCFFF),
+                                        Color(0xCC3156A5),
+                                        Color(0xCC172653),
+                                        Color(0xCC713B78),
+                                      ],
+                                    ),
+                                  ),
+                                  child: SizedBox.expand(),
+                                ),
+                                Positioned(
+                                  top: 13,
+                                  left: 28,
+                                  child: Container(
+                                    width: 52,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(30),
+                                      color: Colors.white.withOpacity(0.24),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  width: 104,
+                                  height: 104,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      colors: [
+                                        Colors.white.withOpacity(0.28),
+                                        sky.withOpacity(0.12),
+                                        Colors.transparent,
+                                      ],
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    _working
+                                        ? Icons.auto_awesome_rounded
+                                        : _listening
+                                            ? Icons.graphic_eq_rounded
+                                            : Icons.multitrack_audio_rounded,
+                                    color: Colors.white,
+                                    size: 48,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 39,
+                  right: 42,
+                  child: Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withOpacity(0.9),
+                      boxShadow: [
+                        BoxShadow(
+                          color: sky.withOpacity(0.8),
+                          blurRadius: 12,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _conversationPanel({
     required String label,
     required String text,
@@ -451,51 +571,84 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
     required Color accent,
     bool live = false,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.065),
-        borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: Colors.white.withOpacity(0.09)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(23),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(0.105),
+                Colors.white.withOpacity(0.035),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(23),
+            border: Border.all(
+              color: Colors.white.withOpacity(live ? 0.19 : 0.105),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: accent.withOpacity(live ? 0.075 : 0.025),
+                blurRadius: 24,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: accent, size: 17),
-              const SizedBox(width: 9),
-              Text(label, style: TextStyle(
-                color: accent, fontSize: 9, letterSpacing: 1.15,
-                fontWeight: FontWeight.w800,
-              )),
-              const Spacer(),
-              if (live) Container(
-                width: 7, height: 7,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF68D9A5), shape: BoxShape.circle,
+              Row(
+                children: [
+                  Icon(icon, color: accent, size: 17),
+                  const SizedBox(width: 9),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: accent,
+                      fontSize: 9,
+                      letterSpacing: 1.15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (live)
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF68D9A5),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 13),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 160),
+                child: Text(
+                  text,
+                  key: ValueKey(text),
+                  style: TextStyle(
+                    color: text.startsWith('Aquí aparecerá') ||
+                            text.startsWith('Te escucho')
+                        ? Colors.white54
+                        : Colors.white,
+                    fontSize: label.startsWith('TE ESTOY') ? 18 : 15,
+                    height: 1.5,
+                    fontWeight: label.startsWith('TE ESTOY')
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 13),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 160),
-            child: Text(
-              text,
-              key: ValueKey(text),
-              style: TextStyle(
-                color: text.startsWith('Aquí aparecerá') || text.startsWith('Te escucho')
-                    ? Colors.white54 : Colors.white,
-                fontSize: label.startsWith('TE ESTOY') ? 18 : 15,
-                height: 1.5,
-                fontWeight: label.startsWith('TE ESTOY')
-                    ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
