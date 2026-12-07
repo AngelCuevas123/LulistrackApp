@@ -104,6 +104,8 @@ class VoiceAssistantService {
         localeId: 'es_MX',
         listenFor: const Duration(seconds: 18),
         pauseFor: const Duration(seconds: 3),
+        partialResults: true,
+        cancelOnError: true,
         onResult: (result) {
           final words = result.recognizedWords.trim();
           if (words.isNotEmpty) _onTranscriptChanged?.call(words);
