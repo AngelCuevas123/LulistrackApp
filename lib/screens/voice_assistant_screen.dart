@@ -105,59 +105,33 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
         .replaceAll(RegExp(r'[¿?¡!,.;:]'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
+
     setState(() {
       _transcript = command;
       _working = true;
-      _status = 'Consultando Lulistrack';
+      _status = 'Entendiendo tu pregunta';
     });
 
     try {
       final calculation = _tryCalculate(normalized);
       if (calculation != null) {
-        await _answer('$calculation. También puedo ayudarte con tus pedidos y entregas de Lulistrack.');
+        await _answer('$calculation. También puedo ayudarte con tus pedidos y entregas.');
         return;
       }
 
       if (_isGreeting(normalized)) {
-        await _answer('¡Hola! Qué gusto saludarte. Estoy listo para ayudarte con tus pedidos, entregas e incidencias.');
+        final firstName = ApiService.currentDriver?.name.trim().split(' ').first;
+        final greetingName = firstName == null || firstName.isEmpty ? '' : ' $firstName';
+        await _answer('¡Hola$greetingName! Estoy listo para ayudarte con tus pedidos, rutas y entregas.');
         return;
       }
 
-      if (_isCountQuery(normalized) || _isOrdersQuery(normalized)) {
-        final results = await Future.wait([
-          ApiService.getActiveOrders(),
-          ApiService.getAvailableOrders(),
-        ]);
-        final message = 'Tienes ${results[0].length} pedidos activos y ${results[1].length} pedidos disponibles.';
-        await _answer(message);
-        return;
-      }
-
-      if (_isNextOrderQuery(normalized)) {
-        final orders = await ApiService.getActiveOrders();
-        if (orders.isEmpty) {
-          await _answer('No tienes pedidos activos asignados en este momento.');
-          return;
-        }
-        final order = orders.first;
-        await _answer('Tu siguiente pedido es ${order.trackingNumber}, para ${order.clientName}. Voy a mostrarte sus detalles.', listenAgain: false);
-        if (!mounted) return;
-        await Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => OrderDetailScreen(orderData: _orderToMap(order))),
+      if (_isHelpQuery(normalized)) {
+        await _answer(
+          'Puedo consultar tus pedidos asignados y disponibles, buscar un pedido por folio, '
+          'decirte su estado, dirección y forma de pago, calcular el efectivo por cobrar '
+          'y tus comisiones registradas, además de ayudarte con incidencias.',
         );
-        if (mounted) _voice.resumeListeningAfterCommand();
-        return;
-      }
-
-      if (_isRepeatQuery(normalized)) {
-        final orders = await ApiService.getActiveOrders();
-        if (orders.isEmpty) {
-          await _answer('No hay pedidos activos cuya información pueda repetir.');
-        } else {
-          final order = orders.first;
-          await _answer('El pedido ${order.trackingNumber} es para ${order.clientName}. Dirección: ${order.address}. Colonia: ${order.colony}.');
-        }
         return;
       }
 
@@ -169,22 +143,263 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
         return;
       }
 
-      if (normalized.contains('ayuda') || normalized.contains('que puedes hacer') || normalized.contains('qué puedes hacer')) {
-        await _answer('Puedo consultar cuántos pedidos tienes, mostrar tus pedidos activos, decirte la información del siguiente pedido o abrir un reporte de incidencia.');
+      if (_isAvailableQuery(normalized)) {
+        final available = await ApiService.getAvailableOrders();
+        if (available.isEmpty) {
+          await _answer('En este momento no hay pedidos disponibles para tomar.');
+        } else {
+          await _answer('Hay \${available.length} pedidos disponibles para tomar. Puedes pedirme que te muestre el siguiente para revisar sus detalles.');
+        }
         return;
       }
 
-      await _answer('Puedo ayudarte con eso de forma limitada, pero esa consulta no está dentro de mis funciones todavía. Estoy especializado en pedidos, entregas e incidencias de Lulistrack. También puedo resolver operaciones matemáticas sencillas.');
+      final activeOrders = await ApiService.getActiveOrders();
+
+      if (_isCashTotalQuery(normalized)) {
+        final cashOrders = activeOrders.where((order) => order.requiresCashCollection).toList();
+        final total = cashOrders.fold<double>(0, (sum, order) => sum + (order.amountToCollect ?? 0));
+        if (cashOrders.isEmpty) {
+          await _answer('No tienes pedidos activos que requieran cobrar efectivo.');
+        } else {
+          await _answer('Tienes \${cashOrders.length} pedidos que requieren cobro en efectivo. El total registrado para cobrar es \${_formatMoney(total)} pesos.');
+        }
+        return;
+      }
+
+      if (_isCommissionQuery(normalized)) {
+        final commissionOrders = activeOrders.where((order) => order.commissionAmount != null).toList();
+        final total = commissionOrders.fold<double>(0, (sum, order) => sum + (order.commissionAmount ?? 0));
+        if (commissionOrders.isEmpty) {
+          await _answer('No encuentro comisiones registradas en tus pedidos activos.');
+        } else {
+          await _answer('La comisión acumulada registrada en tus \${commissionOrders.length} pedidos activos es de \${_formatMoney(total)} pesos.');
+        }
+        return;
+      }
+
+      final shouldLoadAvailable = _isOrdersQuery(normalized) || _isCountQuery(normalized);
+      final availableOrders = shouldLoadAvailable
+          ? await ApiService.getAvailableOrders()
+          : <OrderModel>[];
+      final visibleOrders = <OrderModel>[...activeOrders, ...availableOrders];
+
+      final mentionedOrder = _findOrderMention(visibleOrders, normalized);
+      if (mentionedOrder != null) {
+        final details = _describeOrder(mentionedOrder);
+        final shouldOpen = normalized.contains('abre') ||
+            normalized.contains('abrir') ||
+            normalized.contains('muestra') ||
+            normalized.contains('mostrar');
+        await _answer(
+          shouldOpen ? '$details Voy a abrir el detalle del pedido.' : details,
+          listenAgain: !shouldOpen,
+        );
+        if (shouldOpen && mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => OrderDetailScreen(orderData: _orderToMap(mentionedOrder))),
+          );
+          if (mounted) _voice.resumeListeningAfterCommand();
+        }
+        return;
+      }
+
+      final requestedStatus = _requestedStatus(normalized);
+      if (requestedStatus != null) {
+        if (requestedStatus == 'entregado' || requestedStatus == 'cancelado') {
+          await _answer(
+            'Puedo consultar los pedidos que aparecen actualmente en tu lista, pero esta versión '
+            'no tiene disponible el historial completo de pedidos entregados o cancelados. '
+            'Prefiero no darte una cifra incorrecta.',
+          );
+          return;
+        }
+        final filtered = activeOrders.where((order) => _normalizeStatus(order.status) == requestedStatus).toList();
+        if (filtered.isEmpty) {
+          await _answer('No encuentro pedidos \${_statusLabel(requestedStatus)} en tu lista de entregas asignadas.');
+        } else {
+          final references = filtered.take(3).map((order) => order.trackingNumber).join(', ');
+          final extra = filtered.length > 3 ? ' y \${filtered.length - 3} más' : '';
+          await _answer('Tienes \${filtered.length} pedidos \${_statusLabel(requestedStatus)}. Sus folios son: $references$extra.');
+        }
+        return;
+      }
+
+      if (_isCountQuery(normalized) || _isOrdersQuery(normalized)) {
+        await _answer('Tienes \${activeOrders.length} pedidos asignados y hay \${availableOrders.length} pedidos disponibles para tomar.');
+        return;
+      }
+
+      if (_isNextOrderQuery(normalized) || _isDeliveryDestinationQuery(normalized)) {
+        if (activeOrders.isEmpty) {
+          await _answer('No tienes pedidos asignados en este momento.');
+          return;
+        }
+        final order = activeOrders.first;
+        final details = _describeOrder(order);
+        final shouldOpen = normalized.contains('abre') ||
+            normalized.contains('abrir') ||
+            normalized.contains('muestra') ||
+            normalized.contains('mostrar') ||
+            normalized.contains('ver pedido');
+        await _answer(
+          shouldOpen ? 'Tu siguiente entrega es el pedido \${order.trackingNumber}. $details Voy a abrirlo.' : details,
+          listenAgain: !shouldOpen,
+        );
+        if (shouldOpen && mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => OrderDetailScreen(orderData: _orderToMap(order))),
+          );
+          if (mounted) _voice.resumeListeningAfterCommand();
+        }
+        return;
+      }
+
+      if (_isRepeatQuery(normalized)) {
+        if (activeOrders.isEmpty) {
+          await _answer('No tienes pedidos asignados cuya información pueda repetir.');
+        } else {
+          await _answer(_describeOrder(activeOrders.first));
+        }
+        return;
+      }
+
+      await _answer(
+        'Puedo ayudarte con operaciones sencillas y, sobre todo, con la información real de tus pedidos, '
+        'entregas, cobros, comisiones e incidencias. Dime el folio de un pedido o qué dato necesitas consultar.',
+      );
     } catch (_) {
-      await _answer('No pude obtener los datos de Lulistrack. Comprueba tu conexión e inténtalo nuevamente.');
+      await _answer('No pude consultar esa información en este momento. Comprueba tu conexión y vuelve a intentarlo; no voy a inventar datos de tus entregas.');
     }
   }
-
 
   bool _isGreeting(String text) =>
       text == 'hola' || text.startsWith('hola ') ||
       text == 'buenos dias' || text == 'buenas tardes' ||
       text == 'buenas noches' || text == 'que tal';
+
+  bool _isHelpQuery(String text) =>
+      text.contains('ayuda') ||
+      text.contains('que puedes hacer') ||
+      text.contains('para que sirves') ||
+      text.contains('que sabes hacer');
+
+  bool _isAvailableQuery(String text) =>
+      text.contains('disponibles') ||
+      text.contains('disponible para tomar') ||
+      text.contains('pedidos nuevos');
+
+  bool _isCashTotalQuery(String text) =>
+      (text.contains('cuanto') || text.contains('total') || text.contains('suma')) &&
+      (text.contains('cobrar') || text.contains('efectivo') || text.contains('recaudar'));
+
+  bool _isCommissionQuery(String text) =>
+      (text.contains('comision') || text.contains('ganancia')) &&
+      (text.contains('cuanto') || text.contains('total') || text.contains('suma') || text.contains('acumul'));
+
+  bool _isDeliveryDestinationQuery(String text) =>
+      text.contains('donde entrego') ||
+      text.contains('a donde voy') ||
+      text.contains('direccion de entrega') ||
+      text.contains('a quien entrego') ||
+      text.contains('datos de la entrega');
+
+  bool _isCountQuery(String text) =>
+      text.contains('cuantos') ||
+      text.contains('cuantas') ||
+      text.contains('cantidad de pedidos') ||
+      text.contains('numero de pedidos');
+
+  bool _isOrdersQuery(String text) =>
+      text == 'mis pedidos' ||
+      text.contains('mis pedidos') ||
+      text.contains('pedidos tengo') ||
+      text.contains('pedidos hay');
+
+  bool _isNextOrderQuery(String text) =>
+      text.contains('siguiente pedido') ||
+      text.contains('primer pedido') ||
+      text.contains('abrir pedido') ||
+      text.contains('ver pedido') ||
+      text.contains('mostrar pedido') ||
+      text.contains('pedido activo') ||
+      text == 'que sigue';
+
+  bool _isRepeatQuery(String text) =>
+      text.contains('repetir') ||
+      text.contains('repite') ||
+      text.contains('informacion del siguiente') ||
+      text.contains('detalles del siguiente');
+
+  String? _requestedStatus(String text) {
+    if (text.contains('entregados') || text.contains('entregado')) return 'entregado';
+    if (text.contains('cancelados') || text.contains('cancelado')) return 'cancelado';
+    if (text.contains('pendientes') || text.contains('pendiente')) return 'pendiente';
+    if (text.contains('en camino') || text.contains('en transito') || text.contains('en reparto')) {
+      return 'en_transito';
+    }
+    return null;
+  }
+
+  String _normalizeStatus(String status) => status
+      .toLowerCase()
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll('ú', 'u')
+      .replaceAll(' ', '_');
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'pendiente':
+        return 'pendientes';
+      case 'en_transito':
+        return 'en tránsito';
+      case 'entregado':
+        return 'entregados';
+      case 'cancelado':
+        return 'cancelados';
+      default:
+        return status;
+    }
+  }
+
+  String _formatMoney(double amount) => '\$' + amount.toStringAsFixed(2);
+
+  OrderModel? _findOrderMention(List<OrderModel> orders, String text) {
+    final compactText = text.replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final spokenDigits = text.replaceAll(RegExp(r'[^0-9]'), '');
+    for (final order in orders) {
+      final tracking = order.trackingNumber.toLowerCase();
+      final compactTracking = tracking.replaceAll(RegExp(r'[^a-z0-9]'), '');
+      final trackingDigits = tracking.replaceAll(RegExp(r'[^0-9]'), '');
+      if (compactTracking.length >= 3 && compactText.contains(compactTracking)) return order;
+      if (trackingDigits.length >= 4 && spokenDigits.contains(trackingDigits)) return order;
+    }
+    return null;
+  }
+
+  String _describeOrder(OrderModel order) {
+    final status = _statusLabel(_normalizeStatus(order.status));
+    final parts = <String>[
+      'El pedido \${order.trackingNumber} es para \${order.clientName.isEmpty ? 'un cliente' : order.clientName}.',
+      if (order.address.isNotEmpty) 'Dirección: \${order.address}.',
+      if (order.colony.isNotEmpty) 'Colonia: \${order.colony}.',
+      'Estado: $status.',
+      if (order.estimatedTime.isNotEmpty) 'Horario estimado: \${order.estimatedTime}.',
+      if (order.isDigitalPayment) 'Forma de pago: digital. \${order.paymentStatusLabel}.',
+      if (order.requiresCashCollection) 'Debes cobrar \${_formatMoney(order.amountToCollect!)} pesos al entregar.',
+    ];
+    return parts.join(' ');
+  }
+
+  bool _isIncidentQuery(String text) =>
+      text.contains('incidencia') ||
+      text.contains('reportar un error') ||
+      text.contains('problema tecnico') ||
+      text.contains('problema técnico');
 
   num? _numberFromToken(String token) {
     const numbers = <String, num>{
