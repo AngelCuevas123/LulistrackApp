@@ -17,6 +17,7 @@ class PhotoEvidenceScreen extends StatefulWidget {
   final String clientName;
   final String address;
   final String colony;
+  final ValueChanged<bool>? onExternalActivityChanged;
 
   const PhotoEvidenceScreen({
     super.key,
@@ -25,6 +26,7 @@ class PhotoEvidenceScreen extends StatefulWidget {
     this.clientName = '',
     this.address = '',
     this.colony = '',
+    this.onExternalActivityChanged,
   });
 
   @override
@@ -44,6 +46,7 @@ class _PhotoEvidenceScreenState extends State<PhotoEvidenceScreen> {
   static const Color cameraDarkBg = Color(0xFF0F172A);
 
   Future<void> _takePhoto() async {
+    widget.onExternalActivityChanged?.call(true);
     try {
       final XFile? photo = await _picker.pickImage(
         source: ImageSource.camera,
@@ -76,6 +79,10 @@ class _PhotoEvidenceScreenState extends State<PhotoEvidenceScreen> {
           buttonLabel: 'Entendido',
         );
       }
+    } finally {
+      // La cámara del sistema provoca una pausa/resume legítima de la app.
+      // No debe interpretarse como una salida del usuario que requiera huella.
+      widget.onExternalActivityChanged?.call(false);
     }
   }
 
