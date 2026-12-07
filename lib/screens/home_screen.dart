@@ -5,6 +5,7 @@ import '../services/haptic_service.dart';
 import '../services/voice_assistant_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'order_detail_screen.dart';
+import 'voice_assistant_screen.dart';
 import 'navigation_screen.dart';
 import 'bug_report_screen.dart';
 import '../widgets/lulistrack_loading.dart';
@@ -530,21 +531,14 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             FloatingActionButton.small(
               heroTag: 'lulistrack_voice_assistant',
-              onPressed: _voiceSessionActive
-                  ? _stopVoiceAssistant
-                  : _activateVoiceAssistant,
-              backgroundColor: _voiceSessionActive
-                  ? accentPink
-                  : primaryNavy,
-              foregroundColor: Colors.white,
-              tooltip: _voiceSessionActive
-                  ? 'Micrófono activo · tocar para detener'
-                  : 'Micrófono apagado · tocar para activar',
-              child: Icon(
-                _voiceSessionActive
-                    ? Icons.mic_rounded
-                    : Icons.mic_off_rounded,
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const VoiceAssistantScreen()),
               ),
+              backgroundColor: primaryNavy,
+              foregroundColor: Colors.white,
+              tooltip: 'Abrir asistente de voz Lulistrack',
+              child: const Icon(Icons.graphic_eq_rounded),
             ),
             const SizedBox(height: 12),
             FloatingActionButton.extended(
