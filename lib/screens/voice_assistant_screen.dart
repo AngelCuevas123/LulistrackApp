@@ -96,6 +96,11 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
     if (!mounted) return;
     final normalized = command
         .toLowerCase()
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u')
         .replaceAll(RegExp(r'[¿?¡!,.;:]'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
@@ -106,6 +111,17 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
     });
 
     try {
+      final calculation = _tryCalculate(normalized);
+      if (calculation != null) {
+        await _answer('$calculation. También puedo ayudarte con tus pedidos y entregas de Lulistrack.');
+        return;
+      }
+
+      if (_isGreeting(normalized)) {
+        await _answer('¡Hola! Qué gusto saludarte. Estoy listo para ayudarte con tus pedidos, entregas e incidencias.');
+        return;
+      }
+
       if (_isCountQuery(normalized) || _isOrdersQuery(normalized)) {
         final results = await Future.wait([
           ApiService.getActiveOrders(),
@@ -157,10 +173,59 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
         return;
       }
 
-      await _answer('Esa solicitud todavía no está disponible en Lulistrack. Puedo consultar tus pedidos, mostrar el siguiente pedido o abrir un reporte de incidencia.');
+      await _answer('Puedo ayudarte con eso de forma limitada, pero esa consulta no está dentro de mis funciones todavía. Estoy especializado en pedidos, entregas e incidencias de Lulistrack. También puedo resolver operaciones matemáticas sencillas.');
     } catch (_) {
       await _answer('No pude obtener los datos de Lulistrack. Comprueba tu conexión e inténtalo nuevamente.');
     }
+  }
+
+
+  bool _isGreeting(String text) =>
+      text == 'hola' || text.startsWith('hola ') ||
+      text == 'buenos dias' || text == 'buenas tardes' ||
+      text == 'buenas noches' || text == 'que tal';
+
+  num? _numberFromToken(String token) {
+    const numbers = <String, num>{
+      'cero': 0, 'uno': 1, 'una': 1, 'un': 1, 'dos': 2,
+      'tres': 3, 'cuatro': 4, 'cinco': 5, 'seis': 6,
+      'siete': 7, 'ocho': 8, 'nueve': 9, 'diez': 10,
+      'once': 11, 'doce': 12, 'trece': 13, 'catorce': 14,
+      'quince': 15, 'dieciseis': 16, 'diecisiete': 17,
+      'dieciocho': 18, 'diecinueve': 19, 'veinte': 20,
+    };
+    return num.tryParse(token) ?? numbers[token];
+  }
+
+  String? _tryCalculate(String text) {
+    final tokens = text.split(' ');
+    if (!tokens.any((t) => const {
+      'cuanto', 'es', 'calcula', 'multiplicado', 'mas', 'menos', 'entre', 'por',
+    }.contains(t))) return null;
+
+    final values = <num>[];
+    for (final token in tokens) {
+      final value = _numberFromToken(token);
+      if (value != null) values.add(value);
+    }
+    if (values.length != 2) return null;
+
+    num? result;
+    if (tokens.contains('por') || tokens.contains('multiplicado')) {
+      result = values[0] * values[1];
+    } else if (tokens.contains('mas')) {
+      result = values[0] + values[1];
+    } else if (tokens.contains('menos')) {
+      result = values[0] - values[1];
+    } else if (tokens.contains('entre')) {
+      if (values[1] == 0) return 'No se puede dividir entre cero';
+      result = values[0] / values[1];
+    }
+    if (result == null) return null;
+    final answer = result == result.roundToDouble()
+        ? result.toInt().toString()
+        : result.toStringAsFixed(2);
+    return 'El resultado es $answer';
   }
 
   bool _isCountQuery(String text) =>
@@ -308,16 +373,21 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                       style: TextStyle(color: Colors.white70, fontSize: 13),
                     ),
                     const SizedBox(height: 28),
-                    _messagePanel(
-                      label: 'TE ESCUCHÉ',
-                      text: _transcript.isEmpty ? 'Tu mensaje aparecerá aquí.' : '“$_transcript”',
-                      icon: Icons.mic_none_rounded,
+                    _conversationPanel(
+                      label: 'TE ESTOY ESCUCHANDO',
+                      text: _transcript.isEmpty
+                          ? (_listening ? 'Te escucho... habla con naturalidad.' : 'Aquí aparecerá lo que me digas.')
+                          : _transcript,
+                      icon: Icons.graphic_eq_rounded,
+                      accent: sky,
+                      live: _listening,
                     ),
-                    const SizedBox(height: 12),
-                    _messagePanel(
-                      label: 'LULISTRACK',
+                    const SizedBox(height: 13),
+                    _conversationPanel(
+                      label: 'LULISTRACK TE RESPONDE',
                       text: _response,
-                      icon: Icons.chat_bubble_outline_rounded,
+                      icon: Icons.chat_bubble_rounded,
+                      accent: const Color(0xFFF0A6CA),
                     ),
                     const SizedBox(height: 22),
                     const Align(
@@ -369,6 +439,63 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+
+  Widget _conversationPanel({
+    required String label,
+    required String text,
+    required IconData icon,
+    required Color accent,
+    bool live = false,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.065),
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: Colors.white.withOpacity(0.09)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: accent, size: 17),
+              const SizedBox(width: 9),
+              Text(label, style: TextStyle(
+                color: accent, fontSize: 9, letterSpacing: 1.15,
+                fontWeight: FontWeight.w800,
+              )),
+              const Spacer(),
+              if (live) Container(
+                width: 7, height: 7,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF68D9A5), shape: BoxShape.circle,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 13),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            child: Text(
+              text,
+              key: ValueKey(text),
+              style: TextStyle(
+                color: text.startsWith('Aquí aparecerá') || text.startsWith('Te escucho')
+                    ? Colors.white54 : Colors.white,
+                fontSize: label.startsWith('TE ESTOY') ? 18 : 15,
+                height: 1.5,
+                fontWeight: label.startsWith('TE ESTOY')
+                    ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
