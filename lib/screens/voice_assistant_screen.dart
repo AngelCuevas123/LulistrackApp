@@ -85,9 +85,8 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
       _working = false;
       _status = listenAgain ? 'Puedes preguntarme algo más' : 'Acción completada';
     });
-    if (listenAgain) {
-      await Future<void>.delayed(const Duration(milliseconds: 350));
-      if (mounted) await _startListening();
+    if (listenAgain && mounted) {
+      _voice.resumeListeningAfterCommand();
     }
   }
 
@@ -128,7 +127,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
           context,
           MaterialPageRoute(builder: (_) => OrderDetailScreen(orderData: _orderToMap(order))),
         );
-        if (mounted) await _startListening();
+        if (mounted) _voice.resumeListeningAfterCommand();
         return;
       }
 
