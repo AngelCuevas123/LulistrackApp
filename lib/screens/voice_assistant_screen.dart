@@ -25,6 +25,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   late final AnimationController _pulseController;
   bool _listening = false;
   bool _working = false;
+  bool _autoResume = true;
   String _transcript = '';
   String _response = 'Puedo ayudarte con tus pedidos y entregas de Lulistrack.';
   String _status = 'Asistente listo';
@@ -43,6 +44,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
 
   Future<void> _startListening() async {
     if (!mounted || _working || _listening) return;
+    _autoResume = true;
     setState(() {
       _status = 'Te escucho';
       _transcript = '';
@@ -85,7 +87,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
       _working = false;
       _status = listenAgain ? 'Puedes preguntarme algo más' : 'Acción completada';
     });
-    if (listenAgain && mounted) {
+    if (listenAgain && mounted && _autoResume) {
       _voice.resumeListeningAfterCommand();
     }
   }
@@ -202,6 +204,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
       };
 
   Future<void> _stop() async {
+    _autoResume = false;
     await _voice.stopListening();
     if (!mounted) return;
     setState(() {
