@@ -20,6 +20,7 @@ class VoiceAssistantService {
   bool _processingCommand = false;
   bool _isSpeaking = false;
   bool _startingListening = false;
+  bool _resumeAfterCommand = false;
   VoiceCommandCallback? _onCommand;
   VoiceSessionChanged? _onSessionChanged;
   VoiceTranscriptChanged? _onTranscriptChanged;
@@ -134,6 +135,26 @@ class VoiceAssistantService {
       // La pantalla presenta el mensaje de error correspondiente.
     } finally {
       _processingCommand = false;
+      if (_resumeAfterCommand) {
+        _resumeAfterCommand = false;
+        _sessionActive = true;
+        _notifySessionChanged();
+        await _listenOnce();
+      }
+    }
+  }
+
+  void resumeListeningAfterCommand() {
+    if (_processingCommand) {
+      _resumeAfterCommand = true;
+      return;
+    }
+    if (_onCommand != null) {
+      startListening(
+        onCommand: _onCommand!,
+        onSessionChanged: _onSessionChanged,
+        onTranscriptChanged: _onTranscriptChanged,
+      );
     }
   }
 
