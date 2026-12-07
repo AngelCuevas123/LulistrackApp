@@ -155,6 +155,26 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
 
       final activeOrders = await ApiService.getActiveOrders();
 
+      if (_isCashCountQuery(normalized)) {
+        final cashCount = activeOrders.where((order) => order.requiresCashCollection).length;
+        await _answer(
+          cashCount == 0
+              ? 'No tienes pedidos activos que requieran cobrar efectivo.'
+              : 'Tienes $cashCount pedidos activos que requieren cobro en efectivo.',
+        );
+        return;
+      }
+
+      if (_isPendingPaymentQuery(normalized)) {
+        final pendingPayments = activeOrders.where((order) => order.isDigitalPaymentPending).length;
+        await _answer(
+          pendingPayments == 0
+              ? 'No encuentro pagos digitales pendientes en tus pedidos asignados.'
+              : 'Tienes $pendingPayments pedidos con pago digital pendiente de aprobación.',
+        );
+        return;
+      }
+
       if (_isCashTotalQuery(normalized)) {
         final cashOrders = activeOrders.where((order) => order.requiresCashCollection).toList();
         final total = cashOrders.fold<double>(0, (sum, order) => sum + (order.amountToCollect ?? 0));
@@ -290,13 +310,22 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
       text.contains('disponible para tomar') ||
       text.contains('pedidos nuevos');
 
+  bool _isCashCountQuery(String text) =>
+      text.contains('efectivo') &&
+      (text.contains('cuantos') || text.contains('cuantas') || text.contains('pedidos en efectivo'));
+
+  bool _isPendingPaymentQuery(String text) =>
+      text.contains('pago pendiente') ||
+      text.contains('pagos pendientes') ||
+      text.contains('no pagados');
+
   bool _isCashTotalQuery(String text) =>
-      (text.contains('cuanto') || text.contains('total') || text.contains('suma')) &&
+      (RegExp(r'\\bcuanto\\b').hasMatch(text) || text.contains('total') || text.contains('suma')) &&
       (text.contains('cobrar') || text.contains('efectivo') || text.contains('recaudar'));
 
   bool _isCommissionQuery(String text) =>
       (text.contains('comision') || text.contains('ganancia')) &&
-      (text.contains('cuanto') || text.contains('total') || text.contains('suma') || text.contains('acumul'));
+      (RegExp(r'\\bcuanto\\b').hasMatch(text) || text.contains('total') || text.contains('suma') || text.contains('acumul'));
 
   bool _isDeliveryDestinationQuery(String text) =>
       text.contains('donde entrego') ||
@@ -329,7 +358,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   bool _isRepeatQuery(String text) =>
       text.contains('repetir') ||
       text.contains('repite') ||
-      text.contains('informacion') ||
+      text.contains('repetir informacion') ||
       text.contains('detalles del siguiente');
 
   String? _requestedStatus(String text) {
