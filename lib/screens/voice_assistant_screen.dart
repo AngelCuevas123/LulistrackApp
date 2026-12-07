@@ -95,7 +95,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
     final normalized = command
         .toLowerCase()
         .replaceAll(RegExp(r'[¿?¡!,.;:]'), ' ')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     setState(() {
       _transcript = command;
@@ -146,7 +146,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
         await _answer('Voy a abrir el formulario para reportar una incidencia técnica.', listenAgain: false);
         if (!mounted) return;
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const BugReportScreen()));
-        if (mounted) await _startListening();
+        if (mounted) _voice.resumeListeningAfterCommand();
         return;
       }
 
@@ -177,7 +177,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
       text.contains('mostrar pedido') || text.contains('pedido activo');
 
   bool _isRepeatQuery(String text) =>
-      text.contains('repetir') || text.contains('detalles del pedido') ||
+      text.contains('repetir') || text.contains('repite') || text.contains('informacion') || text.contains('información') || text.contains('detalles del pedido') ||
       text.contains('informacion del pedido') || text.contains('información del pedido');
 
   bool _isIncidentQuery(String text) =>
