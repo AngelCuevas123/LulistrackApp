@@ -444,29 +444,6 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
     return 'El resultado es $answer';
   }
 
-  bool _isCountQuery(String text) =>
-      text.contains('cuantos') || text.contains('cuántos') ||
-      text.contains('cuantas') || text.contains('cuántas') ||
-      text.contains('cantidad de pedidos') || text.contains('numero de pedidos') ||
-      text.contains('número de pedidos');
-
-  bool _isOrdersQuery(String text) =>
-      text == 'mis pedidos' || text.contains('mis pedidos') ||
-      text.contains('pedidos tengo') || text.contains('pedidos hay');
-
-  bool _isNextOrderQuery(String text) =>
-      text.contains('siguiente pedido') || text.contains('primer pedido') ||
-      text.contains('abrir pedido') || text.contains('ver pedido') ||
-      text.contains('mostrar pedido') || text.contains('pedido activo');
-
-  bool _isRepeatQuery(String text) =>
-      text.contains('repetir') || text.contains('repite') || text.contains('informacion') || text.contains('información') || text.contains('detalles del pedido') ||
-      text.contains('informacion del pedido') || text.contains('información del pedido');
-
-  bool _isIncidentQuery(String text) =>
-      text.contains('incidencia') || text.contains('reportar un error') ||
-      text.contains('problema tecnico') || text.contains('problema técnico');
-
   Map<String, dynamic> _orderToMap(OrderModel order) => {
         'id': order.id,
         'tracking_number': order.trackingNumber,
