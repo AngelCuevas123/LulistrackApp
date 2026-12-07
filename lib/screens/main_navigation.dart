@@ -24,6 +24,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
   int _currentIndex = 0;
   bool _isLocked = false;
   bool _authInProgress = false;
+  bool _externalCameraActivity = false;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   @override
@@ -49,14 +50,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(DriverLocationService.instance.resume());
-      unawaited(_unlockIfNeeded());
+      if (!_externalCameraActivity) unawaited(_unlockIfNeeded());
     } else if (state == AppLifecycleState.paused) {
       unawaited(DriverLocationService.instance.pause());
-      unawaited(_lockIfBiometricsEnabled());
+      if (!_externalCameraActivity) unawaited(_lockIfBiometricsEnabled());
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
       unawaited(DriverLocationService.instance.pause());
     }
+  }
+
+  void _setExternalCameraActivity(bool active) {
+    _externalCameraActivity = active;
   }
 
   Future<void> _lockIfBiometricsEnabled() async {
@@ -179,6 +184,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
               PhotoEvidenceScreen(
             orderId: selectedOrder.id,
             clientName: selectedOrder.clientName,
+            onExternalActivityChanged: _setExternalCameraActivity,
           ),
         ),
       );
