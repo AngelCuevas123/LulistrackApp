@@ -148,7 +148,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
         if (available.isEmpty) {
           await _answer('En este momento no hay pedidos disponibles para tomar.');
         } else {
-          await _answer('Hay \${available.length} pedidos disponibles para tomar. Puedes pedirme que te muestre el siguiente para revisar sus detalles.');
+          await _answer('Hay ${available.length} pedidos disponibles para tomar. Puedes pedirme que te muestre el siguiente para revisar sus detalles.');
         }
         return;
       }
@@ -161,7 +161,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
         if (cashOrders.isEmpty) {
           await _answer('No tienes pedidos activos que requieran cobrar efectivo.');
         } else {
-          await _answer('Tienes \${cashOrders.length} pedidos que requieren cobro en efectivo. El total registrado para cobrar es \${_formatMoney(total)} pesos.');
+          await _answer('Tienes ${cashOrders.length} pedidos que requieren cobro en efectivo. El total registrado para cobrar es ${_formatMoney(total)} pesos.');
         }
         return;
       }
@@ -172,7 +172,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
         if (commissionOrders.isEmpty) {
           await _answer('No encuentro comisiones registradas en tus pedidos activos.');
         } else {
-          await _answer('La comisión acumulada registrada en tus \${commissionOrders.length} pedidos activos es de \${_formatMoney(total)} pesos.');
+          await _answer('La comisión acumulada registrada en tus ${commissionOrders.length} pedidos activos es de ${_formatMoney(total)} pesos.');
         }
         return;
       }
@@ -216,17 +216,17 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
         }
         final filtered = activeOrders.where((order) => _normalizeStatus(order.status) == requestedStatus).toList();
         if (filtered.isEmpty) {
-          await _answer('No encuentro pedidos \${_statusLabel(requestedStatus)} en tu lista de entregas asignadas.');
+          await _answer('No encuentro pedidos ${_statusLabel(requestedStatus)} en tu lista de entregas asignadas.');
         } else {
           final references = filtered.take(3).map((order) => order.trackingNumber).join(', ');
-          final extra = filtered.length > 3 ? ' y \${filtered.length - 3} más' : '';
-          await _answer('Tienes \${filtered.length} pedidos \${_statusLabel(requestedStatus)}. Sus folios son: $references$extra.');
+          final extra = filtered.length > 3 ? ' y ${filtered.length - 3} más' : '';
+          await _answer('Tienes ${filtered.length} pedidos ${_statusLabel(requestedStatus)}. Sus folios son: $references$extra.');
         }
         return;
       }
 
       if (_isCountQuery(normalized) || _isOrdersQuery(normalized)) {
-        await _answer('Tienes \${activeOrders.length} pedidos asignados y hay \${availableOrders.length} pedidos disponibles para tomar.');
+        await _answer('Tienes ${activeOrders.length} pedidos asignados y hay ${availableOrders.length} pedidos disponibles para tomar.');
         return;
       }
 
@@ -243,7 +243,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
             normalized.contains('mostrar') ||
             normalized.contains('ver pedido');
         await _answer(
-          shouldOpen ? 'Tu siguiente entrega es el pedido \${order.trackingNumber}. $details Voy a abrirlo.' : details,
+          shouldOpen ? 'Tu siguiente entrega es el pedido ${order.trackingNumber}. $details Voy a abrirlo.' : details,
           listenAgain: !shouldOpen,
         );
         if (shouldOpen && mounted) {
@@ -329,7 +329,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   bool _isRepeatQuery(String text) =>
       text.contains('repetir') ||
       text.contains('repite') ||
-      text.contains('informacion del siguiente') ||
+      text.contains('informacion') ||
       text.contains('detalles del siguiente');
 
   String? _requestedStatus(String text) {
@@ -384,13 +384,13 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   String _describeOrder(OrderModel order) {
     final status = _statusLabel(_normalizeStatus(order.status));
     final parts = <String>[
-      'El pedido \${order.trackingNumber} es para \${order.clientName.isEmpty ? 'un cliente' : order.clientName}.',
-      if (order.address.isNotEmpty) 'Dirección: \${order.address}.',
-      if (order.colony.isNotEmpty) 'Colonia: \${order.colony}.',
+      'El pedido ${order.trackingNumber} es para ${order.clientName.isEmpty ? 'un cliente' : order.clientName}.',
+      if (order.address.isNotEmpty) 'Dirección: ${order.address}.',
+      if (order.colony.isNotEmpty) 'Colonia: ${order.colony}.',
       'Estado: $status.',
-      if (order.estimatedTime.isNotEmpty) 'Horario estimado: \${order.estimatedTime}.',
-      if (order.isDigitalPayment) 'Forma de pago: digital. \${order.paymentStatusLabel}.',
-      if (order.requiresCashCollection) 'Debes cobrar \${_formatMoney(order.amountToCollect!)} pesos al entregar.',
+      if (order.estimatedTime.isNotEmpty) 'Horario estimado: ${order.estimatedTime}.',
+      if (order.isDigitalPayment) 'Forma de pago: digital. ${order.paymentStatusLabel}.',
+      if (order.requiresCashCollection) 'Debes cobrar ${_formatMoney(order.amountToCollect!)} pesos al entregar.',
     ];
     return parts.join(' ');
   }
@@ -739,7 +739,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                                         ? Icons.auto_awesome_rounded
                                         : _listening
                                             ? Icons.graphic_eq_rounded
-                                            : Icons.multitrack_audio_rounded,
+                                            : Icons.graphic_eq_rounded,
                                     color: Colors.white,
                                     size: 48,
                                   ),
