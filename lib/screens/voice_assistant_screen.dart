@@ -320,12 +320,12 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
       text.contains('no pagados');
 
   bool _isCashTotalQuery(String text) =>
-      (RegExp(r'\\bcuanto\\b').hasMatch(text) || text.contains('total') || text.contains('suma')) &&
+      (RegExp(r'\bcuanto\b').hasMatch(text) || text.contains('total') || text.contains('suma')) &&
       (text.contains('cobrar') || text.contains('efectivo') || text.contains('recaudar'));
 
   bool _isCommissionQuery(String text) =>
       (text.contains('comision') || text.contains('ganancia')) &&
-      (RegExp(r'\\bcuanto\\b').hasMatch(text) || text.contains('total') || text.contains('suma') || text.contains('acumul'));
+      (RegExp(r'\bcuanto\b').hasMatch(text) || text.contains('total') || text.contains('suma') || text.contains('acumul'));
 
   bool _isDeliveryDestinationQuery(String text) =>
       text.contains('donde entrego') ||
