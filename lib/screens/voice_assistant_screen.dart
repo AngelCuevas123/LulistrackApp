@@ -49,6 +49,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
 
   Future<void> _startListening() async {
     if (!mounted || _working || _listening) return;
+    await WakeWordService.instance.stop();
     _autoResume = true;
     setState(() {
       _status = 'Te escucho';
