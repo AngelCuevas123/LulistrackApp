@@ -4,11 +4,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'main_navigation.dart';
 import 'forgot_password_screen.dart';
 import '../services/api_service.dart';
-import '../services/notification_service.dart';
-import '../services/biometric_service.dart';
 import '../widgets/lulistrack_loading.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -27,7 +24,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _obscureText = true;
   bool _isLoading = false;
-  bool _isNavigating = false;
 
   static const Color primaryNavy = Color(0xFF213A81);
   static const Color accentPink = Color(0xFFBA4078);
@@ -49,94 +45,13 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // ============================================================
-  // ACCESO BIOMETRICO
-  // ============================================================
-
-  Future<void> _offerBiometricsAfterLogin() async {
-    final biometric = BiometricService.instance;
-
-    if (await biometric.wasPrompted()) return;
-
-    await biometric.markPrompted();
-
-    if (!await biometric.isAvailable() || !mounted) return;
-
-    final enable = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
-        icon: const Icon(
-          Icons.fingerprint_rounded,
-          color: primaryNavy,
-          size: 46,
-        ),
-        title: const Text(
-          'Activa el acceso biométrico',
-          textAlign: TextAlign.center,
-        ),
-        content: const Text(
-          'La próxima vez podrás desbloquear Lulistrack '
-              'con la huella o el reconocimiento facial de este dispositivo. '
-              'Tu contraseña no se guardará.',
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.spaceBetween,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Ahora no'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: accentPink,
-            ),
-            child: const Text('Activar'),
-          ),
-        ],
-      ),
-    );
-
-    if (enable != true || !mounted) return;
-
-    final authenticated = await biometric.authenticate(
-      reason: 'Confirma tu identidad para activar el acceso biométrico.',
-    );
-
-    if (authenticated) {
-      await biometric.setEnabled(true);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Acceso biométrico activado correctamente.'),
-          ),
-        );
-      }
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'No se pudo activar la biometría. '
-                'Puedes intentarlo desde Seguridad y Privacidad.',
-          ),
-        ),
-      );
-    }
-  }
-
-  // ============================================================
   // INICIO DE SESION
   // ============================================================
 
   Future<void> _entrar() async {
-    if (_isLoading || _isNavigating) return;
+    if (_isLoading) return;
 
     FocusScope.of(context).unfocus();
-
     final email = _userController.text.trim();
     final password = _passwordController.text;
 
@@ -145,85 +60,29 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
-      final authResponse =
-      await Supabase.instance.client.auth.signInWithPassword(
+      final response = await Supabase.instance.client.auth.signInWithPassword(
         email: email,
         password: password,
       );
 
-      final session = authResponse.session;
-
-      if (session == null) {
+      if (response.session == null) {
         throw Exception('No se pudo obtener la sesión.');
       }
 
-      ApiService.authToken = session.accessToken;
+      // SessionGateScreen listens to Supabase Auth and replaces this login
+      // view with the authenticated application. Never push a second route.
+      ApiService.authToken = response.session!.accessToken;
       ApiService.currentDriver = null;
-
-      // La autenticación de Supabase ya fue completada. El perfil del
-      // repartidor se intenta cargar, pero un fallo temporal del backend
-      // no debe dejar al usuario atrapado en Login: SessionGateScreen
-      // permite continuar con la sesión válida bajo la misma condición.
-      try {
-        await ApiService.getMyDriverProfile(forceRefresh: true);
-      } catch (profileError, stackTrace) {
-        debugPrint('No se pudo cargar el perfil después del login: $profileError');
-        debugPrintStack(stackTrace: stackTrace);
-      }
-
-      await _offerBiometricsAfterLogin();
-
-      debugPrint('Inicio de sesión correcto.');
-      debugPrint(
-        'Token disponible: ${ApiService.authToken != null}',
-      );
-
-      if (!mounted) return;
-
-      _isNavigating = true;
-
-      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const MainNavigationScreen(),
-        ),
-            (route) => false,
-      );
-
-      // Las notificaciones no bloquean el acceso.
-      unawaited(
-        NotificationService.initializeAndRegister().catchError(
-              (Object error) {
-            debugPrint('No se pudo registrar FCM: $error');
-          },
-        ),
-      );
+      debugPrint('Inicio de sesión correcto; SessionGate administrará la transición.');
     } on AuthException catch (error) {
-      if (!mounted) return;
-
-      _showMessage(
-        error.message,
-        isError: true,
-      );
+      if (mounted) _showMessage(error.message, isError: true);
     } catch (error) {
-      if (!mounted) return;
-
-      _showMessage(
-        'Ocurrió un error: $error',
-        isError: true,
-      );
+      if (mounted) _showMessage('Ocurrió un error: $error', isError: true);
     } finally {
-      // Si ya se inició la navegación, no reconstruir la pantalla de Login
-      // durante la transición hacia MainNavigationScreen.
-      if (mounted && !_isNavigating) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
