@@ -26,23 +26,16 @@ class _LulistrackSplashScreenState extends State<LulistrackSplashScreen>
     duration: const Duration(milliseconds: 2400),
   )..repeat(reverse: true);
 
+  bool _showNextScreen = false;
+
   @override
   void initState() {
     super.initState();
+    // Keep splash completion inside the existing route. Pushing a replacement
+    // while Supabase emits an auth event can overlap Navigator route locking.
     Future.delayed(const Duration(milliseconds: 5550), () {
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 850),
-          pageBuilder: (_, animation, __) => FadeTransition(
-            opacity: CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeInOutCubic,
-            ),
-            child: widget.nextScreen,
-          ),
-        ),
-      );
+      setState(() => _showNextScreen = true);
     });
   }
 
@@ -62,6 +55,8 @@ class _LulistrackSplashScreenState extends State<LulistrackSplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_showNextScreen) return widget.nextScreen;
+
     const navy = Color(0xFF101D43);
     const blue = Color(0xFF213A81);
     const cyan = Color(0xFFB7E7FC);
