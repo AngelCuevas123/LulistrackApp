@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/driver_location_service.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
@@ -7,11 +8,13 @@ import '../models/order_model.dart';
 import '../services/api_service.dart';
 import '../services/biometric_service.dart';
 import '../services/offline_sync_service.dart';
+import '../services/wake_word_service.dart';
 import 'home_screen.dart';
 import 'my_route_screen.dart';
 import 'history_screen.dart';
 import 'profile_screen.dart';
 import 'photo_evidence_screen.dart';
+import 'voice_assistant_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -25,6 +28,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
   bool _isLocked = false;
   bool _authInProgress = false;
   bool _externalCameraActivity = false;
+  bool _voiceAssistantOpen = false;
+  bool _wakeWordStarting = false;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   @override
@@ -40,9 +45,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
       }
     });
 
+    WakeWordService.instance.configure(onWakeWord: _openVoiceAssistant);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(OfflineSyncService.instance.syncPendingDeliveries().then((_) {}));
       unawaited(DriverLocationService.instance.start());
+      unawaited(_startWakeWordIfEnabled());
     });
   }
 
@@ -50,8 +57,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(DriverLocationService.instance.resume());
+      unawaited(_startWakeWordIfEnabled());
       if (!_externalCameraActivity) unawaited(_unlockIfNeeded());
     } else if (state == AppLifecycleState.paused) {
+      unawaited(WakeWordService.instance.stop());
       unawaited(DriverLocationService.instance.pause());
       if (!_externalCameraActivity) unawaited(_lockIfBiometricsEnabled());
     } else if (state == AppLifecycleState.inactive ||
@@ -62,6 +71,41 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
 
   void _setExternalCameraActivity(bool active) {
     _externalCameraActivity = active;
+  }
+
+  Future<void> _startWakeWordIfEnabled() async {
+    if (!mounted || _wakeWordStarting || _voiceAssistantOpen) return;
+    _wakeWordStarting = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final enabled = prefs.getBool('immersive_voice_assistant_enabled') ?? false;
+      if (!enabled) {
+        await WakeWordService.instance.stop();
+        return;
+      }
+      await WakeWordService.instance.start();
+    } catch (error) {
+      debugPrint('No se pudo preparar Oye, Luli: $error');
+    } finally {
+      _wakeWordStarting = false;
+    }
+  }
+
+  void _openVoiceAssistant() {
+    if (!mounted || _voiceAssistantOpen) return;
+    _voiceAssistantOpen = true;
+    unawaited(() async {
+      await WakeWordService.instance.stop();
+      if (!mounted) {
+        _voiceAssistantOpen = false;
+        return;
+      }
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const VoiceAssistantScreen()),
+      );
+      _voiceAssistantOpen = false;
+      if (mounted) await _startWakeWordIfEnabled();
+    }());
   }
 
   Future<void> _lockIfBiometricsEnabled() async {
@@ -83,6 +127,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _connectivitySubscription?.cancel();
+    unawaited(WakeWordService.instance.dispose());
     unawaited(DriverLocationService.instance.stop());
     super.dispose();
   }
