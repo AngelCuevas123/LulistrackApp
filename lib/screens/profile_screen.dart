@@ -5,7 +5,6 @@ import '../services/api_service.dart';
 import '../services/notification_service.dart';
 import '../services/biometric_service.dart';
 
-import 'login_screen.dart';
 import 'personal_data_screen.dart';
 import 'notifications_settings_screen.dart';
 import 'immersive_settings_screen.dart';
@@ -137,11 +136,7 @@ class ProfileScreen extends StatelessWidget {
                         ApiService.authToken = null;
                         ApiService.currentDriver = null;
                         if (!context.mounted) return;
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(builder: (context) => const LoginScreen()),
-                          (route) => false,
-                        );
+                        // SessionGate reacts to signOut and shows LoginScreen.
                       },
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFFEF4444)),
