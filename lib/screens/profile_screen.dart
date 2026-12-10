@@ -8,6 +8,7 @@ import '../services/biometric_service.dart';
 import 'personal_data_screen.dart';
 import 'notifications_settings_screen.dart';
 import 'immersive_settings_screen.dart';
+import 'voice_assistant_screen.dart';
 import 'security_privacy_screen.dart';
 import 'help_support_screen.dart';
 
@@ -99,6 +100,14 @@ class ProfileScreen extends StatelessWidget {
                     title: 'Notificaciones',
                     subtitle: 'Alertas de nuevos paquetes y rutas',
                     destination: const NotificationsSettingsScreen(),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildProfileOption(
+                    context,
+                    icon: Icons.spatial_audio_rounded,
+                    title: 'Hablar con Luli',
+                    subtitle: 'Consulta pedidos y entregas con comandos de voz locales',
+                    destination: const VoiceAssistantScreen(),
                   ),
                   const SizedBox(height: 10),
                   _buildProfileOption(
