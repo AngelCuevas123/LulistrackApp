@@ -68,7 +68,7 @@ class _LulistrackSplashScreenState extends State<LulistrackSplashScreen>
       body: AnimatedBuilder(
         animation: Listenable.merge([_intro, _ambient]),
         builder: (context, _) {
-          final mapOpacity = _phase(0.0, 0.25);
+          final mapOpacity = _phase(0.0, 0.25) * (1 - _phase(0.62, 0.88) * 0.82);
           final routeProgress = _phase(0.12, 0.69, curve: Curves.easeInOutCubic);
           final logoProgress = _phase(0.57, 0.86, curve: Curves.easeOutBack);
           final taglineProgress = _phase(0.78, 0.96);
@@ -177,37 +177,6 @@ class _LulistrackSplashScreenState extends State<LulistrackSplashScreen>
                   ),
                 ),
               ),
-              Positioned(
-                left: 30 + (MediaQuery.sizeOf(context).width - 90) * routeProgress,
-                top: MediaQuery.sizeOf(context).height * (0.67 - 0.31 * routeProgress) + float,
-                child: Opacity(
-                  opacity: _phase(0.12, 0.26) * (1 - _phase(0.58, 0.72) * 0.35),
-                  child: Transform.rotate(
-                    angle: -0.20,
-                    child: Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        color: pink,
-                        borderRadius: BorderRadius.circular(19),
-                        boxShadow: [
-                          BoxShadow(
-                            color: pink.withValues(alpha: 0.42),
-                            blurRadius: 28,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                      ),
-                      child: const Icon(
-                        Icons.delivery_dining_rounded,
-                        color: Colors.white,
-                        size: 31,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
               Center(
                 child: Transform.translate(
                   offset: Offset(0, 14 * (1 - logoProgress)),
@@ -249,9 +218,9 @@ class _LulistrackSplashScreenState extends State<LulistrackSplashScreen>
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 31,
+                              fontSize: 34,
                               fontWeight: FontWeight.w900,
-                              letterSpacing: 3.4,
+                              letterSpacing: 2.8,
                               height: 1,
                             ),
                           ),
@@ -420,6 +389,19 @@ class _LulistrackMapPainter extends CustomPainter {
       );
     }
 
+
+    // Repartidor ilustrado siguiendo la geometría exacta de la ruta.
+    final riderTangent = metric.getTangentForOffset(
+      metric.length * progress.clamp(0.0, 1.0),
+    );
+    if (riderTangent != null && progress > 0.02) {
+      canvas.save();
+      canvas.translate(riderTangent.position.dx, riderTangent.position.dy);
+      canvas.rotate(riderTangent.angle);
+      _drawDeliveryRider(canvas);
+      canvas.restore();
+    }
+
     final destination = metric.getTangentForOffset(metric.length * progress);
     if (destination != null) {
       canvas.drawCircle(
@@ -433,6 +415,112 @@ class _LulistrackMapPainter extends CustomPainter {
         Paint()..color = const Color(0xFFF5E17C),
       );
     }
+  }
+
+
+  void _drawDeliveryRider(Canvas canvas) {
+    final shadow = Paint()..color = Colors.black.withValues(alpha: 0.24);
+    final wheelPaint = Paint()
+      ..color = const Color(0xFF101D43)
+      ..style = PaintingStyle.fill;
+    final wheelStroke = Paint()
+      ..color = const Color(0xFFB7E7FC)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2;
+    final pinkPaint = Paint()..color = const Color(0xFFBA4078);
+    final whitePaint = Paint()..color = Colors.white;
+    final darkPaint = Paint()..color = const Color(0xFF17213B);
+    final yellowPaint = Paint()..color = const Color(0xFFF5E17C);
+
+    canvas.drawOval(
+      const Rect.fromCenter(center: Offset(0, 17), width: 54, height: 9),
+      shadow,
+    );
+
+    // Ruedas y chasis de la motocicleta.
+    for (final x in [-15.0, 15.0]) {
+      canvas.drawCircle(Offset(x, 10), 7, wheelPaint);
+      canvas.drawCircle(Offset(x, 10), 4.2, wheelStroke);
+      canvas.drawCircle(Offset(x, 10), 1.6, yellowPaint);
+    }
+    final bike = Path()
+      ..moveTo(-15, 9)
+      ..lineTo(-7, -1)
+      ..lineTo(7, -1)
+      ..lineTo(15, 9)
+      ..moveTo(-7, -1)
+      ..lineTo(-2, 9)
+      ..lineTo(15, 9);
+    canvas.drawPath(
+      bike,
+      Paint()
+        ..color = const Color(0xFFB7E7FC)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-5, -7, 17, 8),
+        const Radius.circular(4),
+      ),
+      pinkPaint,
+    );
+    canvas.drawCircle(const Offset(17, 1), 2.3, yellowPaint);
+
+    // Mochila de reparto.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-13, -22, 13, 15),
+        const Radius.circular(4),
+      ),
+      pinkPaint,
+    );
+    canvas.drawLine(
+      const Offset(-10, -18),
+      const Offset(-3, -18),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..strokeWidth = 1.5
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Conductor: cuerpo, brazos y casco.
+    canvas.drawLine(
+      const Offset(-3, -8),
+      const Offset(5, -17),
+      Paint()
+        ..color = const Color(0xFFB7E7FC)
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawLine(
+      const Offset(5, -16),
+      const Offset(12, -8),
+      Paint()
+        ..color = const Color(0xFFB7E7FC)
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(const Offset(5, -23), 6.5, darkPaint);
+    canvas.drawArc(
+      const Rect.fromCircle(center: Offset(5, -23), radius: 6.5),
+      math.pi,
+      math.pi,
+      false,
+      Paint()
+        ..color = const Color(0xFFF5E17C)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.8,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(7, -24, 6, 3),
+        const Radius.circular(2),
+      ),
+      whitePaint,
+    );
   }
 
   @override
