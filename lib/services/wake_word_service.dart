@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -26,6 +28,10 @@ class WakeWordService {
   }
 
   Future<bool> start() async {
+    if (!Platform.isAndroid) {
+      debugPrint('Oye, Luli: el modelo configurado actualmente es solo para Android.');
+      return false;
+    }
     if (_running) return true;
     if (_starting) return false;
 
