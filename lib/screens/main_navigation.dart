@@ -404,6 +404,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
       onTap: () {
         if (_currentIndex == index) return;
         setState(() => _currentIndex = index);
+        Feedback.forSelection(context);
       },
     );
   }
