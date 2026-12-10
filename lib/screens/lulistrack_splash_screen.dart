@@ -433,7 +433,7 @@ class _LulistrackMapPainter extends CustomPainter {
     final yellowPaint = Paint()..color = const Color(0xFFF5E17C);
 
     canvas.drawOval(
-      const Rect.fromCenter(center: Offset(0, 17), width: 54, height: 9),
+      Rect.fromCenter(center: const Offset(0, 17), width: 54, height: 9),
       shadow,
     );
 
@@ -505,7 +505,7 @@ class _LulistrackMapPainter extends CustomPainter {
     );
     canvas.drawCircle(const Offset(5, -23), 6.5, darkPaint);
     canvas.drawArc(
-      const Rect.fromCircle(center: Offset(5, -23), radius: 6.5),
+      Rect.fromCircle(center: const Offset(5, -23), radius: 6.5),
       math.pi,
       math.pi,
       false,
