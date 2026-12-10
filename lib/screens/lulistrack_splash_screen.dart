@@ -143,7 +143,7 @@ class _LulistrackSplashScreenState extends State<LulistrackSplashScreen>
                       const Text(
                         'LULISTRACK',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.88),
+                          color: Colors.white70,
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 3.2,
@@ -255,7 +255,7 @@ class _LulistrackSplashScreenState extends State<LulistrackSplashScreen>
                           const Text(
                             'CONECTANDO DESTINOS',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.68),
+                              color: Colors.white70,
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 2.1,
