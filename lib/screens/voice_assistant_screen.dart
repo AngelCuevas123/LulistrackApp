@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/order_model.dart';
 import '../services/api_service.dart';
 import '../services/voice_assistant_service.dart';
+import '../services/wake_word_service.dart';
 import 'bug_report_screen.dart';
 import 'order_detail_screen.dart';
 
@@ -37,6 +39,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   @override
   void initState() {
     super.initState();
+    unawaited(WakeWordService.instance.stop());
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
@@ -506,10 +509,22 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
     });
   }
 
+  Future<void> _resumeWakeWordIfEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('immersive_voice_assistant_enabled') ?? false) {
+        await WakeWordService.instance.start();
+      }
+    } catch (error) {
+      debugPrint('No se pudo reactivar Oye, Luli: $error');
+    }
+  }
+
   @override
   void dispose() {
     _pulseController.dispose();
     unawaited(_voice.stopListening());
+    unawaited(_resumeWakeWordIfEnabled());
     super.dispose();
   }
 
