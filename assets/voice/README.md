@@ -1,21 +1,32 @@
-# Configurar "Oye, Luli" (detección local)
+# Activar "Oye, Luli" con openWakeWord
 
-La detección de la frase de activación se ejecuta en el dispositivo con Porcupine. No envía audio a OpenAI.
+Lulistrack usa el port nativo Android de openWakeWord y ONNX Runtime para detectar la frase de activación localmente. No requiere AccessKey, Porcupine ni enviar audio a OpenAI.
 
-## Archivos necesarios
+## Modelo personalizado
 
-1. En Picovoice Console crea una palabra clave personalizada con la frase **Oye Luli**.
-2. Descarga el archivo de palabra clave para **Android** y guárdalo como:
-   `assets/voice/oye_luli_android.ppn`
-3. Descarga el modelo de parámetros de Porcupine para **español** y guárdalo como:
-   `assets/voice/porcupine_params_es.pv`
-4. Obtén tu AccessKey desde Picovoice Console y agrégala únicamente al archivo local `.env`:
-   `PICOVOICE_ACCESS_KEY=tu_access_key`
+Se necesita un clasificador ONNX entrenado específicamente para **"Oye, Luli"** en español (preferentemente voces de español de México).
 
-No compartas ni subas el AccessKey a GitHub. No agregues los archivos privados de modelo a commits públicos si las condiciones de tu cuenta/licencia no lo permiten.
+1. Abre https://openwakeword.com/ y entra al Training Center.
+2. Crea la frase exacta **Oye Luli** y selecciona español / español de México si la opción está disponible.
+3. Prueba las voces sintéticas y revisa los resultados de precisión y falsas activaciones antes de descargar.
+4. Descarga el archivo **ONNX** del clasificador.
+5. Colócalo en Android como:
 
-## Activación
+   `android/app/src/main/assets/oye_luli.onnx`
 
-La opción **Asistente de voz** en Experiencia inmersiva habilita la escucha de la frase de activación mientras Lulistrack está abierto y en primer plano. Al detectar "Oye, Luli", se abre la pantalla del asistente. El micrófono de comandos se libera antes de iniciar el reconocimiento de voz para evitar que dos motores lo utilicen simultáneamente.
+El entrenamiento personalizado de ese servicio usa créditos; revisa el precio y las condiciones de licencia antes de comprar. Los modelos de su biblioteca comunitaria pueden descargarse gratuitamente, pero no sustituyen el modelo personalizado de "Oye, Luli".
 
-Si falta la clave o alguno de los dos modelos, la aplicación conserva el botón manual del asistente y registra un mensaje de configuración en la consola; no se bloquea el inicio de sesión.
+## Requisitos y funcionamiento
+
+- Android 8.0 (API 26) o superior.
+- Permiso de micrófono.
+- El modelo debe ser ONNX compatible con el pipeline de openWakeWord.
+- La detección se ejecuta en el dispositivo. El modelo ONNX no necesita conexión ni clave de API.
+- La app inicia la detección mientras está abierta y en primer plano; se pausa al pasar a segundo plano para liberar el micrófono y ahorrar batería.
+- Al detectar la frase, Lulistrack abre la pantalla de Luli. El reconocimiento del comando posterior usa el servicio de voz del sistema Android.
+
+## Licencia
+
+La plataforma de entrenamiento indica que los modelos generados son para uso personal y no comercial por defecto. Si Lulistrack se distribuye o explota comercialmente, revisa y consigue la licencia comercial correspondiente antes de incluir el modelo.
+
+El archivo del modelo no se incluye en Git para evitar publicar un modelo sin revisar sus condiciones. No agregues claves o credenciales al repositorio.
