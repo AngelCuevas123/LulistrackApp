@@ -139,7 +139,11 @@ class ProfileScreen extends StatelessWidget {
                     height: 50,
                     child: OutlinedButton(
                       onPressed: () async {
-                        await NotificationService.unregisterCurrentInstallation();
+                        try {
+                          await NotificationService.unregisterCurrentInstallation();
+                        } catch (error) {
+                          debugPrint('No se pudo desregistrar FCM al cerrar sesión: $error');
+                        }
                         await Supabase.instance.client.auth.signOut();
                         await BiometricService.instance.clearForSignOut();
                         ApiService.authToken = null;
