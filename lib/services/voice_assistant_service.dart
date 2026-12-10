@@ -1,5 +1,4 @@
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 typedef VoiceCommandCallback = Future<void> Function(String command);
@@ -70,11 +69,6 @@ class VoiceAssistantService {
     if (_startingListening || _processingCommand || _isSpeaking) return false;
     _startingListening = true;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      if (!(prefs.getBool('immersive_voice_assistant_enabled') ?? false)) {
-        return false;
-      }
-
       if (!await initialize()) return false;
       _onCommand = onCommand;
       _onSessionChanged = onSessionChanged;
@@ -173,9 +167,6 @@ class VoiceAssistantService {
 
   Future<void> speak(String message) async {
     if (message.trim().isEmpty) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (!(prefs.getBool('immersive_voice_assistant_enabled') ?? false)) return;
-
     await stopListening();
     if (!await initialize()) return;
     try {
