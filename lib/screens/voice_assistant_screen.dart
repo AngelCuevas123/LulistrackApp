@@ -312,12 +312,17 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
       text.contains('ayuda') ||
       text.contains('que puedes hacer') ||
       text.contains('para que sirves') ||
-      text.contains('que sabes hacer');
+      text.contains('que sabes hacer') ||
+      text.contains('como me ayudas') ||
+      text.contains('que puedo preguntarte');
 
   bool _isAvailableQuery(String text) =>
       text.contains('disponibles') ||
       text.contains('disponible para tomar') ||
-      text.contains('pedidos nuevos');
+      text.contains('pedidos nuevos') ||
+      text.contains('pedidos sin asignar') ||
+      text.contains('pedidos por asignar') ||
+      text.contains('hay pedidos para mi');
 
   bool _isCashCountQuery(String text) =>
       text.contains('efectivo') &&
@@ -339,7 +344,10 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   bool _isDeliveryDestinationQuery(String text) =>
       text.contains('donde entrego') ||
       text.contains('a donde voy') ||
+      text.contains('a donde tengo que ir') ||
+      text.contains('cual es mi destino') ||
       text.contains('direccion de entrega') ||
+      text.contains('direccion del cliente') ||
       text.contains('a quien entrego') ||
       text.contains('datos de la entrega');
 
@@ -352,12 +360,18 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   bool _isOrdersQuery(String text) =>
       text == 'mis pedidos' ||
       text.contains('mis pedidos') ||
+      text.contains('mis entregas') ||
+      text.contains('lista de pedidos') ||
       text.contains('pedidos tengo') ||
       text.contains('pedidos hay');
 
   bool _isNextOrderQuery(String text) =>
       text.contains('siguiente pedido') ||
+      text.contains('siguiente entrega') ||
+      text.contains('que entrega sigue') ||
+      text.contains('proxima entrega') ||
       text.contains('primer pedido') ||
+      text.contains('primera entrega') ||
       text.contains('abrir pedido') ||
       text.contains('ver pedido') ||
       text.contains('mostrar pedido') ||
@@ -367,6 +381,8 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   bool _isRepeatQuery(String text) =>
       text.contains('repetir') ||
       text.contains('repite') ||
+      text.contains('otra vez') ||
+      text.contains('de nuevo') ||
       text.contains('repetir informacion') ||
       text.contains('detalles del siguiente');
 
@@ -436,8 +452,9 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   bool _isIncidentQuery(String text) =>
       text.contains('incidencia') ||
       text.contains('reportar un error') ||
-      text.contains('problema tecnico') ||
-      text.contains('problema técnico');
+      text.contains('reportar un problema') ||
+      text.contains('necesito soporte') ||
+      text.contains('problema tecnico');
 
   num? _numberFromToken(String token) {
     const numbers = <String, num>{
