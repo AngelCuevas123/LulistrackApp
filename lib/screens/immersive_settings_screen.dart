@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/wake_word_service.dart';
 import '../services/haptic_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,6 +51,21 @@ class _ImmersiveSettingsScreenState extends State<ImmersiveSettingsScreen> {
   Future<void> _setVoiceAssistant(bool value) async {
     setState(() => _voiceAssistantEnabled = value);
     await _savePreference('immersive_voice_assistant_enabled', value);
+
+    if (value) {
+      final started = await WakeWordService.instance.start();
+      if (!started && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'El asistente manual está habilitado. Para activar “Oye, Luli”, configura tu AccessKey y los modelos de Picovoice.',
+            ),
+          ),
+        );
+      }
+    } else {
+      await WakeWordService.instance.stop();
+    }
   }
 
   @override
@@ -165,7 +181,7 @@ class _ImmersiveSettingsScreenState extends State<ImmersiveSettingsScreen> {
                 _settingTile(
                   icon: Icons.record_voice_over_rounded,
                   title: 'Asistente de voz',
-                  subtitle: 'Permite reconocer comandos y escuchar respuestas de Lulistrack.',
+                  subtitle: 'Comandos locales, respuestas habladas y activación opcional con “Oye, Luli”.',
                   value: _voiceAssistantEnabled,
                   onChanged: _setVoiceAssistant,
                 ),
