@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,6 +10,10 @@ import '../widgets/lulistrack_loading.dart';
 import 'login_screen.dart';
 import 'main_navigation.dart';
 
+/// Single source of truth for the authenticated part of the app.
+///
+/// LoginScreen only signs in. This gate reacts to Supabase Auth events and
+/// swaps the authenticated UI without pushing competing routes onto Navigator.
 class SessionGateScreen extends StatefulWidget {
   const SessionGateScreen({super.key});
 
@@ -16,69 +22,128 @@ class SessionGateScreen extends StatefulWidget {
 }
 
 class _SessionGateScreenState extends State<SessionGateScreen> {
-  bool _loading = true;
+  StreamSubscription<AuthState>? _authSubscription;
+  Session? _session;
+  bool _preparing = false;
   bool _locked = false;
   bool _authenticating = false;
+  bool _initialRestore = true;
   String? _error;
+  String? _preparedUserId;
 
   @override
   void initState() {
     super.initState();
-    _restoreSession();
+    final auth = Supabase.instance.client.auth;
+    _session = auth.currentSession;
+    ApiService.authToken = _session?.accessToken;
+
+    _authSubscription = auth.onAuthStateChange.listen(
+      _handleAuthState,
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('SessionGate auth stream error: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      },
+    );
+
+    final current = _session;
+    if (current != null) {
+      unawaited(_prepareSession(current, restoring: true));
+    } else {
+      _initialRestore = false;
+    }
   }
 
-  Future<void> _restoreSession() async {
-    final session = Supabase.instance.client.auth.currentSession;
+  void _handleAuthState(AuthState state) {
+    final nextSession = state.session;
+    ApiService.authToken = nextSession?.accessToken;
 
-    if (session == null) {
-      _goToLogin();
+    if (nextSession == null) {
+      ApiService.currentDriver = null;
+      if (!mounted) return;
+      setState(() {
+        _session = null;
+        _preparing = false;
+        _locked = false;
+        _authenticating = false;
+        _error = null;
+        _preparedUserId = null;
+        _initialRestore = false;
+      });
       return;
     }
 
-    ApiService.authToken = session.accessToken;
-    ApiService.currentDriver = null;
+    // Token refreshes and INITIAL_SESSION must not trigger a second screen
+    // transition or a second profile load for the same authenticated user.
+    if (_session?.user.id == nextSession.user.id) {
+      _session = nextSession;
+      if (mounted) setState(() {});
+      return;
+    }
 
-    // La sesión persistida y su renovación pertenecen a Supabase Auth.
-    // Un fallo temporal del backend no debe borrar una sesión válida.
+    _session = nextSession;
+    ApiService.currentDriver = null;
+    if (mounted) {
+      setState(() {
+        _preparing = true;
+        _locked = false;
+        _error = null;
+        _initialRestore = false;
+      });
+    }
+    unawaited(_prepareSession(nextSession, restoring: false));
+  }
+
+  Future<void> _prepareSession(
+    Session session, {
+    required bool restoring,
+  }) async {
+    final userId = session.user.id;
+    if (_preparedUserId == userId || !mounted) return;
+
+    if (mounted) {
+      setState(() {
+        _preparing = true;
+        _initialRestore = false;
+      });
+    }
+
+    ApiService.authToken = session.accessToken;
+
+    // A valid Supabase session remains usable even if the API is temporarily
+    // unavailable. The dashboard itself can show its normal retry state.
     try {
       await ApiService.getMyDriverProfile(forceRefresh: true);
     } catch (error) {
-      debugPrint('No se pudo actualizar el perfil al restaurar la sesión: $error');
+      debugPrint('No se pudo actualizar el perfil de sesión: $error');
     }
 
     try {
       await NotificationService.initializeAndRegister();
     } catch (error) {
-      debugPrint('No se pudo registrar FCM al restaurar la sesión: $error');
+      debugPrint('No se pudo registrar FCM: $error');
     }
 
+    if (!mounted || Supabase.instance.client.auth.currentSession?.user.id != userId) {
+      return;
+    }
+
+    _preparedUserId = userId;
+
+    // Biometrics are checked on cold restoration only. A fresh login is not
+    // interrupted by a second authentication prompt during the route change.
+    final shouldLock = restoring && await BiometricService.instance.isEnabled();
     if (!mounted) return;
 
-    if (await BiometricService.instance.isEnabled()) {
-      setState(() {
-        _loading = false;
-        _locked = true;
-      });
+    setState(() {
+      _preparing = false;
+      _locked = shouldLock;
+      _error = null;
+    });
+
+    if (shouldLock) {
       await _unlock();
-    } else {
-      _goToApp();
     }
-  }
-
-  void _goToLogin() {
-    if (!mounted) return;
-    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
-  }
-
-  void _goToApp() {
-    if (!mounted) return;
-    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-      (route) => false,
-    );
   }
 
   Future<void> _unlock() async {
@@ -88,28 +153,42 @@ class _SessionGateScreenState extends State<SessionGateScreen> {
       _error = null;
     });
 
-    final authenticated = await BiometricService.instance.authenticate(
-      reason: 'Desbloquea Lulistrack para acceder a tu cuenta.',
-    );
+    bool authenticated = false;
+    try {
+      authenticated = await BiometricService.instance.authenticate(
+        reason: 'Desbloquea Lulistrack para acceder a tu cuenta.',
+      );
+    } catch (error) {
+      debugPrint('Error de autenticación biométrica: $error');
+    }
 
     if (!mounted) return;
-    setState(() => _authenticating = false);
-
-    if (authenticated) {
-      _goToApp();
-    } else {
-      setState(() {
-        _error = 'No se pudo verificar tu identidad. Inténtalo nuevamente.';
-      });
-    }
+    setState(() {
+      _authenticating = false;
+      _locked = !authenticated;
+      _error = authenticated
+          ? null
+          : 'No se pudo verificar tu identidad. Inténtalo nuevamente.';
+    });
   }
 
   Future<void> _usePasswordInstead() async {
-    await Supabase.instance.client.auth.signOut();
-    await BiometricService.instance.clearForSignOut();
+    if (_authenticating) return;
+    try {
+      await Supabase.instance.client.auth.signOut();
+      await BiometricService.instance.clearForSignOut();
+    } catch (error) {
+      debugPrint('No se pudo cerrar la sesión bloqueada: $error');
+    }
     ApiService.authToken = null;
     ApiService.currentDriver = null;
-    _goToLogin();
+    // The auth stream switches this gate to LoginScreen. Do not navigate here.
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 
   @override
@@ -117,7 +196,11 @@ class _SessionGateScreenState extends State<SessionGateScreen> {
     const navy = Color(0xFF213A81);
     const pink = Color(0xFFBA4078);
 
-    if (_loading) {
+    if (_session == null) {
+      return const LoginScreen();
+    }
+
+    if (_preparing || _initialRestore) {
       return const Scaffold(
         backgroundColor: Color(0xFFF8FAFC),
         body: LulistrackLoading(
@@ -128,70 +211,68 @@ class _SessionGateScreenState extends State<SessionGateScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.fingerprint_rounded,
-                  color: navy,
-                  size: 82,
-                ),
-                const SizedBox(height: 22),
-                const Text(
-                  'Bienvenido de nuevo',
-                  style: TextStyle(
-                    color: navy,
-                    fontSize: 25,
-                    fontWeight: FontWeight.bold,
+    if (_locked) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.fingerprint_rounded, color: navy, size: 82),
+                  const SizedBox(height: 22),
+                  const Text(
+                    'Bienvenido de nuevo',
+                    style: TextStyle(
+                      color: navy,
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Confirma tu identidad para continuar en Lulistrack.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.black54, height: 1.5),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 18),
-                  Text(
-                    _error!,
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Confirma tu identidad para continuar en Lulistrack.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red),
+                    style: TextStyle(color: Colors.black54, height: 1.5),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 18),
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  ],
+                  const SizedBox(height: 26),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _authenticating ? null : _unlock,
+                      icon: _authenticating
+                          ? const LulistrackActionLoading(color: Colors.white, size: 19)
+                          : const Icon(Icons.lock_open_rounded),
+                      label: Text(_authenticating ? 'Verificando...' : 'Desbloquear'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: pink,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: _authenticating ? null : _usePasswordInstead,
+                    child: const Text('Cerrar sesión e ingresar con contraseña'),
                   ),
                 ],
-                const SizedBox(height: 26),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _authenticating ? null : _unlock,
-                    icon: _authenticating
-                        ? const LulistrackActionLoading(color: Colors.white, size: 19)
-                        : const Icon(Icons.lock_open_rounded),
-                    label: Text(
-                      _authenticating ? 'Verificando...' : 'Desbloquear',
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: pink,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: _authenticating ? null : _usePasswordInstead,
-                  child: const Text('Cerrar sesión e ingresar con contraseña'),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
+
+    return const MainNavigationScreen();
   }
 }
