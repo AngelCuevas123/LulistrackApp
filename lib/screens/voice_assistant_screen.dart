@@ -511,15 +511,47 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
   @override
   Widget build(BuildContext context) {
     final active = _listening || _working;
+    final hasConversation = _transcript.isNotEmpty ||
+        _response != 'Puedo ayudarte con tus pedidos y entregas de Lulistrack.';
+    final statusColor = _listening
+        ? const Color(0xFF77E3FF)
+        : _working
+            ? const Color(0xFFE6A7FF)
+            : const Color(0xFF8EDFC0);
+
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: background.withOpacity(0.82),
+        backgroundColor: background,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: const Text('Asistente Lulistrack', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-        centerTitle: true,
+        titleSpacing: 18,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Lulistrack', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            SizedBox(height: 2),
+            Text('ASISTENTE PERSONAL', style: TextStyle(fontSize: 9, letterSpacing: 1.6, color: Colors.white54, fontWeight: FontWeight.w700)),
+          ],
+        ),
         actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.06),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: Colors.white.withOpacity(0.09)),
+            ),
+            child: Row(
+              children: [
+                Container(width: 7, height: 7, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
+                const SizedBox(width: 7),
+                Text(_listening ? 'EN LÍNEA' : _working ? 'PENSANDO' : 'LISTO',
+                    style: const TextStyle(color: Colors.white70, fontSize: 9, letterSpacing: 1, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
           IconButton(
             tooltip: 'Cerrar asistente',
             onPressed: () async {
@@ -535,79 +567,153 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(22, 10, 22, 22),
                 child: Column(
                   children: [
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     _buildAssistantOrb(active),
-                    const SizedBox(height: 24),
-                    Text(_status, style: const TextStyle(color: sky, fontSize: 15, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Tu asistente para pedidos y entregas',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                    const SizedBox(height: 2),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: Column(
+                        key: ValueKey(_status),
+                        children: [
+                          Text(
+                            _listening ? 'Te estoy escuchando' : _working ? 'Estoy en ello' : 'Aquí estoy para ayudarte',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            _listening
+                                ? 'Habla con naturalidad, no necesitas memorizar comandos.'
+                                : _working
+                                    ? 'Estoy revisando la información de tu operación.'
+                                    : _status,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white60, fontSize: 12, height: 1.45),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 28),
-                    _conversationPanel(
-                      label: 'TE ESTOY ESCUCHANDO',
-                      text: _transcript.isEmpty
-                          ? (_listening ? 'Te escucho... habla con naturalidad.' : 'Aquí aparecerá lo que me digas.')
-                          : _transcript,
-                      icon: Icons.graphic_eq_rounded,
-                      accent: sky,
-                      live: _listening,
-                    ),
-                    const SizedBox(height: 13),
-                    _conversationPanel(
-                      label: 'LULISTRACK TE RESPONDE',
-                      text: _response,
-                      icon: Icons.chat_bubble_rounded,
-                      accent: const Color(0xFFF0A6CA),
-                    ),
-                    const SizedBox(height: 22),
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text('PRUEBA DECIR', style: TextStyle(color: Colors.white54, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _suggestion('¿Cuántos pedidos tengo?'),
-                        _suggestion('Muéstrame el siguiente pedido'),
-                        _suggestion('Repite la información'),
-                        _suggestion('Reportar incidencia'),
-                      ],
+                    const SizedBox(height: 25),
+                    if (hasConversation) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text('CONVERSACIÓN', style: TextStyle(color: Colors.white.withOpacity(0.42), fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w800)),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_transcript.isNotEmpty)
+                        _chatBubble(
+                          text: _transcript,
+                          isUser: true,
+                          caption: 'TÚ',
+                        ),
+                      if (_transcript.isNotEmpty) const SizedBox(height: 10),
+                      _chatBubble(
+                        text: _response,
+                        isUser: false,
+                        caption: 'LULISTRACK',
+                      ),
+                    ] else ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text('PUEDES PREGUNTARME', style: TextStyle(color: Colors.white.withOpacity(0.42), fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w800)),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _suggestion('¿Qué entrega sigue?'),
+                          _suggestion('¿Cuánto debo cobrar?'),
+                          _suggestion('¿Dónde está mi pedido?'),
+                          _suggestion('¿Tengo pagos pendientes?'),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.035),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: Colors.white.withOpacity(0.07)),
+                      ),
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.lightbulb_outline_rounded, color: sky, size: 17),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Puedes hablarme como lo harías con una persona. Por ejemplo: “Necesito saber qué pedido tengo que entregar primero”.',
+                              style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.5),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
             Container(
-              padding: const EdgeInsets.fromLTRB(24, 14, 24, 22),
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 18),
               decoration: BoxDecoration(
-                color: const Color(0xFF101F3C).withOpacity(0.76),
-                border: Border(top: BorderSide(color: Colors.white.withOpacity(0.10))),
+                color: const Color(0xFF0D1B35),
+                border: Border(top: BorderSide(color: Colors.white.withOpacity(0.08))),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.18), blurRadius: 24, offset: const Offset(0, -5)),
+                ],
               ),
               child: Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _working ? null : _startListening,
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Reintentar'),
-                      style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withOpacity(0.25)), padding: const EdgeInsets.symmetric(vertical: 14)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _listening ? 'MICRÓFONO ACTIVO' : _working ? 'PROCESANDO' : 'PULSA PARA CONVERSAR',
+                          style: TextStyle(color: statusColor, fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _listening ? 'Cuando termines, haré una pausa.' : _working ? 'Un momento, por favor…' : 'Tu operación, más sencilla con tu voz.',
+                          style: const TextStyle(color: Colors.white54, fontSize: 11),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _listening || _working ? _stop : _startListening,
-                      icon: Icon(_listening || _working ? Icons.stop_rounded : Icons.mic_rounded),
-                      label: Text(_listening || _working ? 'Detener' : 'Hablar'),
-                      style: FilledButton.styleFrom(backgroundColor: pink, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                  const SizedBox(width: 14),
+                  GestureDetector(
+                    onTap: _working ? null : (_listening ? _stop : _startListening),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      width: 62,
+                      height: 62,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: _listening
+                              ? const [Color(0xFF8CE7FF), Color(0xFF398ACB)]
+                              : const [Color(0xFFBA4078), Color(0xFF713B78)],
+                        ),
+                        boxShadow: [
+                          BoxShadow(color: statusColor.withOpacity(0.30), blurRadius: 22, spreadRadius: 1),
+                        ],
+                      ),
+                      child: Icon(
+                        _working ? Icons.hourglass_top_rounded : _listening ? Icons.stop_rounded : Icons.mic_rounded,
+                        color: Colors.white,
+                        size: 27,
+                      ),
                     ),
                   ),
                 ],
@@ -619,6 +725,43 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
     );
   }
 
+  Widget _chatBubble({
+    required String text,
+    required bool isUser,
+    required String caption,
+  }) {
+    final alignment = isUser ? Alignment.centerRight : Alignment.centerLeft;
+    final bubbleColor = isUser
+        ? const Color(0xFF213A81).withOpacity(0.55)
+        : Colors.white.withOpacity(0.075);
+    return Align(
+      alignment: alignment,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.84),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          decoration: BoxDecoration(
+            color: bubbleColor,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(19),
+              topRight: const Radius.circular(19),
+              bottomLeft: Radius.circular(isUser ? 19 : 5),
+              bottomRight: Radius.circular(isUser ? 5 : 19),
+            ),
+            border: Border.all(color: Colors.white.withOpacity(0.09)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(caption, style: TextStyle(color: isUser ? sky : const Color(0xFFF0A6CA), fontSize: 8, letterSpacing: 1.3, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 7),
+              Text(text, style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.5)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildAssistantOrb(bool active) {
     return AnimatedBuilder(
