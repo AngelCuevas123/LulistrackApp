@@ -548,49 +548,37 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
 
   @override
   Widget build(BuildContext context) {
-    final active = _listening || _working;
     final statusColor = _listening
         ? const Color(0xFF8CE7FF)
         : _working
-            ? const Color(0xFFE6A7FF)
-            : const Color(0xFF8EDFC0);
-    final liveTranscript = _listening &&
-        _transcript.isNotEmpty &&
+            ? const Color(0xFFE9A8FF)
+            : const Color(0xFF9ADFC5);
+    final liveTranscript = _listening && _transcript.trim().isNotEmpty &&
         (_conversation.isEmpty ||
             !_conversation.last.isUser ||
             _conversation.last.text != _transcript);
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: const Color(0xFF071126),
       body: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF071126),
-              Color(0xFF101F43),
-              Color(0xFF17152F),
-            ],
+            colors: [Color(0xFF071126), Color(0xFF10234A), Color(0xFF17152F)],
           ),
         ),
         child: Stack(
           children: [
-            Positioned(
-              top: -100,
-              right: -90,
-              child: _ambientGlow(const Color(0xFF4D8DFF), 270),
-            ),
-            Positioned(
-              bottom: 90,
-              left: -120,
-              child: _ambientGlow(const Color(0xFFBA4078), 280),
-            ),
+            Positioned(top: -120, right: -100,
+              child: _ambientGlow(const Color(0xFF69BDF5), 300)),
+            Positioned(bottom: 100, left: -130,
+              child: _ambientGlow(const Color(0xFFBA4078), 310)),
             SafeArea(
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
                     child: Row(
                       children: [
                         _glassIconButton(
@@ -600,72 +588,38 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                             if (mounted) Navigator.pop(context);
                           },
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 13),
                         const Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'LULI',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 2.4,
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'ASISTENTE DE LULISTRACK',
-                                style: TextStyle(
-                                  color: Colors.white54,
-                                  fontSize: 8,
-                                  letterSpacing: 1.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                              Text('LULI', style: TextStyle(
+                                color: Colors.white, fontSize: 17,
+                                fontWeight: FontWeight.w800, letterSpacing: 2.5)),
+                              SizedBox(height: 3),
+                              Text('ASISTENTE DE VOZ', style: TextStyle(
+                                color: Colors.white54, fontSize: 9,
+                                letterSpacing: 1.7, fontWeight: FontWeight.w700)),
                             ],
                           ),
                         ),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(30),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.075),
-                                borderRadius: BorderRadius.circular(30),
-                                border: Border.all(color: Colors.white.withOpacity(0.13)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 7,
-                                    height: 7,
-                                    decoration: BoxDecoration(
-                                      color: statusColor,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(color: statusColor.withOpacity(0.65), blurRadius: 8),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 7),
-                                  Text(
-                                    _listening ? 'ESCUCHANDO' : _working ? 'PROCESANDO' : 'LISTA',
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 8,
-                                      letterSpacing: 1,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.07),
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(color: Colors.white.withOpacity(0.13)),
                           ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Container(width: 7, height: 7,
+                              decoration: BoxDecoration(
+                                color: statusColor, shape: BoxShape.circle,
+                                boxShadow: [BoxShadow(color: statusColor.withOpacity(.65), blurRadius: 8)])),
+                            const SizedBox(width: 8),
+                            Text(_listening ? 'ESCUCHANDO' : _working ? 'PENSANDO' : 'EN PAUSA',
+                              style: const TextStyle(color: Colors.white70, fontSize: 8,
+                                letterSpacing: 1, fontWeight: FontWeight.w800)),
+                          ]),
                         ),
                       ],
                     ),
@@ -673,182 +627,148 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                   Expanded(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
                       child: Column(
                         children: [
                           const SizedBox(height: 8),
-                          _buildAssistantOrb(active),
-                          const SizedBox(height: 2),
+                          _buildAssistantOrb(_listening || _working),
+                          const SizedBox(height: 18),
                           AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 260),
+                            duration: const Duration(milliseconds: 250),
                             child: Column(
                               key: ValueKey(_status),
                               children: [
                                 Text(
-                                  _listening
-                                      ? 'Te escucho'
-                                      : _working
-                                          ? 'Un momento'
-                                          : 'Hola, soy Luli',
+                                  _listening ? 'Te estoy escuchando' :
+                                  _working ? 'Déjame revisar' : 'Hola, soy Luli',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 27,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.8,
-                                  ),
+                                  style: const TextStyle(color: Colors.white,
+                                    fontSize: 25, fontWeight: FontWeight.w800,
+                                    letterSpacing: -.6),
                                 ),
                                 const SizedBox(height: 7),
                                 Text(
-                                  _listening
-                                      ? 'Habla con naturalidad. Estoy transcribiendo tu mensaje.'
-                                      : _working
-                                          ? 'Estoy consultando la información de tus entregas.'
-                                          : 'Tu operación, más sencilla con tu voz.',
+                                  _listening ? 'Habla con naturalidad; tus palabras aparecerán abajo.' :
+                                  _working ? 'Estoy consultando tus datos y preparando la respuesta.' :
+                                  'Tu asistente para pedidos, rutas y entregas.',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white60,
-                                    fontSize: 12,
-                                    height: 1.5,
-                                  ),
+                                  style: const TextStyle(color: Colors.white60,
+                                    fontSize: 12, height: 1.5),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 24),
-                          if (_conversation.isNotEmpty || liveTranscript) ...[
-                            Row(
-                              children: [
-                                const Text(
-                                  'CONVERSACIÓN',
-                                  style: TextStyle(
-                                    color: Colors.white54,
-                                    fontSize: 9,
-                                    letterSpacing: 1.8,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  '${_conversation.length} MENSAJES',
-                                  style: const TextStyle(
-                                    color: Colors.white38,
-                                    fontSize: 8,
-                                    letterSpacing: 1.1,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(25),
-                              child: BackdropFilter(
-                                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.065),
-                                    borderRadius: BorderRadius.circular(25),
-                                    border: Border.all(color: Colors.white.withOpacity(0.12)),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      for (final message in _conversation)
-                                        Padding(
-                                          padding: const EdgeInsets.only(bottom: 10),
-                                          child: _chatBubble(
-                                            text: message.text,
-                                            isUser: message.isUser,
-                                            caption: message.isUser ? 'TÚ' : 'LULI',
-                                          ),
-                                        ),
-                                      if (liveTranscript)
-                                        _chatBubble(
-                                          text: _transcript,
-                                          isUser: true,
-                                          caption: 'TE ESTOY ESCUCHANDO…',
-                                        ),
-                                      if (_working)
-                                        const Padding(
-                                          padding: EdgeInsets.only(top: 4, bottom: 4),
-                                          child: Row(
-                                            children: [
-                                              SizedBox(
-                                                width: 13,
-                                                height: 13,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 1.7,
-                                                  color: Color(0xFFE6A7FF),
-                                                ),
-                                              ),
-                                              SizedBox(width: 9),
-                                              Text(
-                                                'Luli está preparando una respuesta',
-                                                style: TextStyle(color: Colors.white54, fontSize: 10),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ] else ...[
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'PRUEBA DECIR',
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.48),
-                                  fontSize: 9,
-                                  letterSpacing: 1.8,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 9,
-                              children: [
-                                _suggestion('¿Qué entrega sigue?'),
-                                _suggestion('Muéstrame mis pedidos'),
-                                _suggestion('¿Cuánto debo cobrar?'),
-                                _suggestion('¿Tengo pagos pendientes?'),
-                              ],
-                            ),
-                          ],
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 22),
+                          // Live transcription is always visible while listening.
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(22),
                             child: BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                               child: Container(
                                 width: double.infinity,
-                                padding: const EdgeInsets.all(13),
+                                padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.045),
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(color: Colors.white.withOpacity(0.08)),
+                                  color: Colors.white.withOpacity(.075),
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(color: statusColor.withOpacity(.28)),
                                 ),
-                                child: const Row(
+                                child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Icon(Icons.lock_outline_rounded, color: sky, size: 16),
-                                    SizedBox(width: 9),
-                                    Expanded(
+                                    Row(children: [
+                                      Icon(Icons.graphic_eq_rounded, color: statusColor, size: 17),
+                                      const SizedBox(width: 8),
+                                      Text(_listening ? 'TE ESTOY ESCUCHANDO' : 'TU MENSAJE',
+                                        style: TextStyle(color: statusColor, fontSize: 9,
+                                          letterSpacing: 1.3, fontWeight: FontWeight.w800)),
+                                      const Spacer(),
+                                      if (_listening)
+                                        const Text('EN VIVO', style: TextStyle(
+                                          color: Color(0xFF68D9A5), fontSize: 8,
+                                          fontWeight: FontWeight.w800, letterSpacing: 1)),
+                                    ]),
+                                    const SizedBox(height: 10),
+                                    AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 140),
                                       child: Text(
-                                        'Luli utiliza comandos locales y consulta únicamente la información real de tus pedidos. Las acciones importantes requieren confirmación.',
-                                        style: TextStyle(color: Colors.white60, fontSize: 10, height: 1.5),
+                                        _transcript.isEmpty
+                                            ? (_listening ? 'Empieza a hablar…' : 'Pulsa el micrófono y tu voz aparecerá aquí.')
+                                            : _transcript,
+                                        key: ValueKey(_transcript.isEmpty
+                                            ? (_listening ? 'listening-empty' : 'idle-empty')
+                                            : _transcript),
+                                        style: TextStyle(
+                                          color: _transcript.isEmpty ? Colors.white38 : Colors.white,
+                                          fontSize: 15, height: 1.45,
+                                          fontWeight: _transcript.isEmpty ? FontWeight.w400 : FontWeight.w500),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 16),
+                          if (_conversation.isNotEmpty) ...[
+                            Row(children: [
+                              const Text('CONVERSACIÓN', style: TextStyle(
+                                color: Colors.white54, fontSize: 9,
+                                letterSpacing: 1.5, fontWeight: FontWeight.w800)),
+                              const Spacer(),
+                              Text('${_conversation.length} MENSAJES', style: const TextStyle(
+                                color: Colors.white38, fontSize: 8,
+                                letterSpacing: 1, fontWeight: FontWeight.w700)),
+                            ]),
+                            const SizedBox(height: 11),
+                            for (final message in _conversation)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: _chatBubble(
+                                  text: message.text,
+                                  isUser: message.isUser,
+                                  caption: message.isUser ? 'TÚ' : 'LULI',
+                                ),
+                              ),
+                          ] else ...[
+                            Align(alignment: Alignment.centerLeft,
+                              child: Text('PUEDES PREGUNTARME', style: TextStyle(
+                                color: Colors.white.withOpacity(.5), fontSize: 9,
+                                letterSpacing: 1.5, fontWeight: FontWeight.w800))),
+                            const SizedBox(height: 10),
+                            Wrap(spacing: 8, runSpacing: 8, children: [
+                              _suggestion('¿Qué entrega sigue?'),
+                              _suggestion('Muéstrame mis pedidos'),
+                              _suggestion('¿Cuánto debo cobrar?'),
+                              _suggestion('¿Tengo pagos pendientes?'),
+                            ]),
+                          ],
+                          if (_working) ...[
+                            const SizedBox(height: 12),
+                            const Row(children: [
+                              SizedBox(width: 14, height: 14,
+                                child: CircularProgressIndicator(strokeWidth: 1.7,
+                                  color: Color(0xFFE6A7FF))),
+                              SizedBox(width: 9),
+                              Text('Luli está preparando una respuesta…',
+                                style: TextStyle(color: Colors.white60, fontSize: 10)),
+                            ]),
+                          ],
+                          const SizedBox(height: 18),
+                          Container(
+                            padding: const EdgeInsets.all(13),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(.045),
+                              borderRadius: BorderRadius.circular(17),
+                              border: Border.all(color: Colors.white.withOpacity(.08)),
+                            ),
+                            child: const Row(crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(Icons.shield_outlined, color: sky, size: 16),
+                                SizedBox(width: 9),
+                                Expanded(child: Text(
+                                  'Luli funciona con comandos locales y consulta los datos reales de tus pedidos. No utiliza una IA externa ni inventa información.',
+                                  style: TextStyle(color: Colors.white60, fontSize: 10, height: 1.5))),
+                              ]),
                           ),
                         ],
                       ),
@@ -857,92 +777,55 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(30),
                       child: BackdropFilter(
                         filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
                         child: Container(
-                          padding: const EdgeInsets.fromLTRB(17, 13, 13, 13),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.085),
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(color: Colors.white.withOpacity(0.16)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: statusColor.withOpacity(0.12),
-                                blurRadius: 25,
-                                spreadRadius: 1,
-                              ),
-                            ],
+                            color: Colors.white.withOpacity(.09),
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(color: Colors.white.withOpacity(.17)),
+                            boxShadow: [BoxShadow(color: statusColor.withOpacity(.12),
+                              blurRadius: 25, spreadRadius: 1)],
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      _listening
-                                          ? 'MICRÓFONO ACTIVO'
-                                          : _working
-                                              ? 'LULI ESTÁ RESPONDIENDO'
-                                              : 'HABLA CON LULI',
-                                      style: TextStyle(
-                                        color: statusColor,
-                                        fontSize: 9,
-                                        letterSpacing: 1.2,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      _listening
-                                          ? 'Tu voz aparecerá aquí transcrita.'
-                                          : _working
-                                              ? 'También verás aquí su respuesta.'
-                                              : 'Pulsa el micrófono para comenzar.',
-                                      style: const TextStyle(color: Colors.white60, fontSize: 10),
-                                    ),
-                                  ],
+                          child: Row(children: [
+                            Expanded(child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_listening ? 'MICRÓFONO ACTIVO' :
+                                  _working ? 'LULI ESTÁ RESPONDIENDO' : 'HABLA CON LULI',
+                                  style: TextStyle(color: statusColor, fontSize: 9,
+                                    letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+                                const SizedBox(height: 5),
+                                Text(_listening ? 'Toca para terminar de escuchar' :
+                                  _working ? 'Un momento, por favor' : 'Activa el micrófono para conversar',
+                                  style: const TextStyle(color: Colors.white60, fontSize: 10)),
+                              ],
+                            )),
+                            const SizedBox(width: 12),
+                            GestureDetector(
+                              onTap: _working ? null : (_listening ? _stop : _startListening),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                width: 60, height: 60,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                                    colors: _listening
+                                      ? const [Color(0xFF9BEAFF), Color(0xFF398ACB)]
+                                      : const [Color(0xFFE16AAB), Color(0xFF713B9A)]),
+                                  boxShadow: [BoxShadow(color: statusColor.withOpacity(.35),
+                                    blurRadius: 20, spreadRadius: 1)],
                                 ),
+                                child: Icon(_working ? Icons.hourglass_top_rounded :
+                                  _listening ? Icons.stop_rounded : Icons.mic_rounded,
+                                  color: Colors.white, size: 26),
                               ),
-                              const SizedBox(width: 12),
-                              GestureDetector(
-                                onTap: _working ? null : (_listening ? _stop : _startListening),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 240),
-                                  width: 58,
-                                  height: 58,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: _listening
-                                          ? const [Color(0xFF9BEAFF), Color(0xFF398ACB)]
-                                          : const [Color(0xFFE16AAB), Color(0xFF713B9A)],
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: statusColor.withOpacity(0.34),
-                                        blurRadius: 22,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
-                                  ),
-                                  child: Icon(
-                                    _working
-                                        ? Icons.hourglass_top_rounded
-                                        : _listening
-                                            ? Icons.stop_rounded
-                                            : Icons.mic_rounded,
-                                    color: Colors.white,
-                                    size: 25,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ]),
                         ),
                       ),
                     ),
