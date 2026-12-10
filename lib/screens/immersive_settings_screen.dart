@@ -58,9 +58,7 @@ class _ImmersiveSettingsScreenState extends State<ImmersiveSettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Luli necesita permiso de micrófono y el modelo español '
-              'oye_luli.onnx en android/app/src/main/assets/. El asistente '
-              'manual sigue disponible.',
+              'El asistente manual está habilitado. Para activar “Oye, Luli”, configura tu AccessKey y los modelos de Picovoice.',
             ),
           ),
         );
@@ -125,7 +123,7 @@ class _ImmersiveSettingsScreenState extends State<ImmersiveSettingsScreen> {
                             ),
                             SizedBox(height: 4),
                             Text(
-                              'La frase de activación se detecta localmente en español. Al decir “Oye, Luli”, se abre el asistente y después puedes hablar con él.',
+                              'Configura vibraciones y comandos de voz. La escucha se detiene automáticamente al terminar cada frase.',
                               style: TextStyle(
                                   color: Colors.white70, fontSize: 12),
                             ),
@@ -183,7 +181,7 @@ class _ImmersiveSettingsScreenState extends State<ImmersiveSettingsScreen> {
                 _settingTile(
                   icon: Icons.record_voice_over_rounded,
                   title: 'Asistente de voz',
-                  subtitle: 'Detección local de “Oye, Luli” y comandos hablados en español.',
+                  subtitle: 'Comandos locales, respuestas habladas y activación opcional con “Oye, Luli”.',
                   value: _voiceAssistantEnabled,
                   onChanged: _setVoiceAssistant,
                 ),
