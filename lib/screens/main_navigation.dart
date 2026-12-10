@@ -349,7 +349,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
                         children: [
                           _buildNavItem(index: 0, icon: Icons.home_rounded, label: 'Inicio'),
                           _buildNavItem(index: 1, icon: Icons.inventory_2_rounded, label: 'Entregas'),
-                          // Cambiado al icono y etiqueta de Historial para que coincida con HistoryScreen
                           _buildNavItem(index: 2, icon: Icons.history_rounded, label: 'Historial'),
                           _buildNavItem(index: 3, icon: Icons.person_rounded, label: 'Perfil'),
                         ],
@@ -392,41 +391,117 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
     );
   }
 
-  Widget _buildNavItem({required int index, required IconData icon, required String label}) {
-    final bool isSelected = _currentIndex == index;
+  Widget _buildNavItem({
+    required int index,
+    required IconData icon,
+    required String label,
+  }) {
+    return _AnimatedNavItem(
+      index: index,
+      icon: icon,
+      label: label,
+      selected: _currentIndex == index,
+      onTap: () {
+        if (_currentIndex == index) return;
+        setState(() => _currentIndex = index);
+      },
+    );
+  }
+}
+
+class _AnimatedNavItem extends StatefulWidget {
+  final int index;
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _AnimatedNavItem({
+    required this.index,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  State<_AnimatedNavItem> createState() => _AnimatedNavItemState();
+}
+
+class _AnimatedNavItemState extends State<_AnimatedNavItem> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = widget.selected;
 
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _currentIndex = index;
-        });
-      },
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white.withOpacity(0.2) : Colors.transparent,
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? Colors.white : Colors.white70,
-              size: 22,
+      onTapDown: (_) => _setPressed(true),
+      onTapCancel: () => _setPressed(false),
+      onTapUp: (_) => _setPressed(false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.92 : (selected ? 1.045 : 1.0),
+        duration: Duration(milliseconds: _pressed ? 90 : 260),
+        curve: _pressed ? Curves.easeOut : Curves.elasticOut,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.symmetric(
+            horizontal: selected ? 13 : 10,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            color: selected
+                ? Colors.white.withOpacity(0.19)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: selected
+                  ? Colors.white.withOpacity(0.13)
+                  : Colors.transparent,
+              width: 1,
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedSlide(
+                offset: selected ? const Offset(0, -0.04) : Offset.zero,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                child: AnimatedScale(
+                  scale: selected ? 1.10 : 1.0,
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutBack,
+                  child: Icon(
+                    widget.icon,
+                    color: selected ? Colors.white : Colors.white70,
+                    size: 22,
+                  ),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 3),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                style: TextStyle(
+                  color: selected ? Colors.white : Colors.white70,
+                  fontSize: selected ? 10.2 : 9.5,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                  letterSpacing: selected ? 0.15 : 0,
+                ),
+                child: Text(widget.label),
+              ),
+            ],
+          ),
         ),
       ),
     );
